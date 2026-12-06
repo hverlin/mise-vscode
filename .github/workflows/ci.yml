@@ -23,7 +23,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7  # v5.2.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4  # v5.4.0
         with:
           version: ${{ env.REVIEWED_MISE_VERSION }}
           install: true
@@ -42,7 +42,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7  # v5.2.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4  # v5.4.0
         with:
           version: ${{ env.REVIEWED_MISE_VERSION }}
           install: true
@@ -85,14 +85,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7  # v5.2.0
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4  # v5.4.0
         with:
           version: ${{ env.REVIEWED_MISE_VERSION }}
           install: true
           cache: true
 
       - run: sudo apt update
-      - uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9  # v1.6.3
+      - uses: awalsh128/cache-apt-pkgs-action@009d70260b0f2e115cfa77447f8bd04c8e797064  # v2.0.0
         with:
           packages: 'libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libgtk-3-0 libx11-xcb1 libxcb-dri3-0 libxss1 xvfb dbus-x11'
           version: 1.0
