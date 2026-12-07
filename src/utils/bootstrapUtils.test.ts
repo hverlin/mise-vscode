@@ -129,6 +129,22 @@ describe("getBootstrapSections", () => {
 		]);
 	});
 
+	test("shows the macOS Command Line Tools declaration", () => {
+		const section = getBootstrapSections({
+			...status,
+			command_line_tools: { available: true, state: "installed" },
+		}).find((candidate) => candidate.label === "Command Line Tools");
+
+		expect(section?.entries[0]).toMatchObject({
+			label: "Xcode Command Line Tools",
+			state: "installed",
+			definition: {
+				tablePath: ["bootstrap", "macos"],
+				key: "command_line_tools",
+			},
+		});
+	});
+
 	test("skips empty sections", () => {
 		const sections = getBootstrapSections({
 			...status,

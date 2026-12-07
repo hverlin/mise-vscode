@@ -425,6 +425,8 @@ type MiseBootstrapStatus = {
 	};
 	mise_shell_activate: MiseBootstrapShellActivation[];
 	macos_defaults: { available?: boolean; entries: MiseBootstrapMacosDefault[] };
+	/** `[bootstrap.macos] command_line_tools = true` */
+	command_line_tools?: { available?: boolean; state: string };
 	launchd: { available?: boolean; agents: MiseBootstrapLaunchdAgent[] };
 	systemd: {
 		available?: boolean;
