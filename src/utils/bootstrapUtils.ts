@@ -336,6 +336,28 @@ State: ${secret.state}${secret.description ? `\n${secret.description}` : ""}`,
 
 	sections.push(...bootstrapResourceSection("Accounts", status.accounts));
 
+	if (status.command_line_tools) {
+		const commandLineTools = status.command_line_tools;
+		sections.push({
+			label: "Command Line Tools",
+			entries: [
+				{
+					label: "Xcode Command Line Tools",
+					description: commandLineTools.state,
+					tooltip: `Xcode Command Line Tools\nState: ${commandLineTools.state}`,
+					state:
+						commandLineTools.available === false
+							? "unavailable"
+							: commandLineTools.state,
+					definition: {
+						tablePath: ["bootstrap", "macos"],
+						key: "command_line_tools",
+					},
+				},
+			],
+		});
+	}
+
 	const packageEntries = Object.entries(status.packages ?? {}).flatMap(
 		([manager, info]) =>
 			info.packages.map((pkg) => ({
