@@ -1810,7 +1810,7 @@
     "@tanstack/react-table": "^9.3.1",
     "@vscode-elements/react-elements": "^2.4.0",
     "@vscode/codicons": "^0.0.45",
-    "@xyflow/react": "^12.12.0",
+    "@xyflow/react": "^13.0.3",
     "async-cache-dedupe": "^3.4.0",
     "cheerio": "^1.2.0",
     "micromatch": "^4.0.8",
