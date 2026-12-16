@@ -86,7 +86,10 @@ export class TaskValidationDiagnostics implements vscode.Disposable {
 		]);
 
 		const diagnosticsByFile = new Map<string, vscode.Diagnostic[]>();
-		for (const issue of filterTaskValidationIssues(validation?.issues ?? [])) {
+		for (const issue of filterTaskValidationIssues(
+			validation?.issues ?? [],
+			tasks,
+		)) {
 			const task = findValidatedTask(tasks, issue.task);
 			if (!task?.source) {
 				continue;
