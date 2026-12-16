@@ -123,6 +123,22 @@ describe("filterTaskValidationIssues", () => {
 		);
 	});
 
+	it("drops the missing content of a task that only starts daemons", () => {
+		const daemonsOnly = issue({ task: "db:start" });
+		const task = (daemons: MiseTask["daemons"]) =>
+			({ name: "db:start", daemons }) as MiseTask;
+		expect(
+			filterTaskValidationIssues([daemonsOnly], [task(["mariadb", "mongodb"])]),
+		).toEqual([]);
+		expect(filterTaskValidationIssues([daemonsOnly], [task(true)])).toEqual([]);
+		for (const daemons of [[], false, null, undefined]) {
+			expect(
+				filterTaskValidationIssues([daemonsOnly], [task(daemons)]),
+			).toEqual([daemonsOnly]);
+		}
+		expect(filterTaskValidationIssues([daemonsOnly])).toEqual([daemonsOnly]);
+	});
+
 	it("keeps a graph error that no other issue explains", () => {
 		const graphError = issue({
 			category: "dependency-graph-error",

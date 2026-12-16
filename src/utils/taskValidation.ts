@@ -73,14 +73,21 @@ function getGraphErrorTaskName(issue: MiseTaskValidationIssue) {
 /** Templates render when the task runs, `mise tasks validate` reads them as is */
 const isTemplated = (value: string | undefined) => !!value?.includes("{{");
 
+/** Whether a task requires daemons, which `mise run` starts before its body */
+const declaresDaemons = (task: MiseTask | undefined) =>
+	Array.isArray(task?.daemons) ? task.daemons.length > 0 : !!task?.daemons;
+
 /**
  * The issues worth reporting. mise does not render templates before checking
  * them, so `depends = ["build {{usage.target}}"]` would be a missing task, and
  * a graph error repeats the missing dependency that caused it, on every task
- * depending on the one that declares it.
+ * depending on the one that declares it. A task that only starts daemons runs
+ * them, but versions of mise before the fix of `mise tasks validate` report it
+ * as having no executable content.
  */
 export function filterTaskValidationIssues(
 	issues: MiseTaskValidationIssue[],
+	tasks: MiseTask[] = [],
 ): MiseTaskValidationIssue[] {
 	const missingDependencies = new Set(
 		issues
@@ -90,6 +97,12 @@ export function filterTaskValidationIssues(
 
 	return issues.filter((issue) => {
 		if (isTemplated(getTaskIssueTarget(issue).value)) {
+			return false;
+		}
+		if (
+			issue.category === "no-execution" &&
+			declaresDaemons(findValidatedTask(tasks, issue.task))
+		) {
 			return false;
 		}
 		if (issue.category === "dependency-graph-error") {
