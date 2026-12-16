@@ -82,8 +82,8 @@ const declaresDaemons = (task: MiseTask | undefined) =>
  * them, so `depends = ["build {{usage.target}}"]` would be a missing task, and
  * a graph error repeats the missing dependency that caused it, on every task
  * depending on the one that declares it. A task that only starts daemons runs
- * them, but versions of mise before the fix of `mise tasks validate` report it
- * as having no executable content.
+ * them, but `mise tasks validate` reports it as having no executable content
+ * up to mise 2026.12.9 (fixed by https://github.com/jdx/mise/pull/16929).
  */
 export function filterTaskValidationIssues(
 	issues: MiseTaskValidationIssue[],
