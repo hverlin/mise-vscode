@@ -42,6 +42,8 @@ type TaskGraphEdge = {
 	to: string;
 	kind: "depends" | "wait_for" | "depends_post" | "run";
 	optional?: boolean;
+	/** a call whose task name is not known, as written */
+	unresolved?: string;
 };
 type TaskFlowGraphData = { tasks: FlowTask[]; edges: TaskGraphEdge[] };
 type FlowProject = MiseProject & { manifestPath?: string };
@@ -674,6 +676,8 @@ const matchesSearch = (task: FlowTask, term: string) =>
 		.filter(Boolean)
 		.some((value) => value?.toLowerCase().includes(term));
 
+const NO_EDGES: TaskGraphEdge[] = [];
+
 const TaskDepsGraph = () => {
 	const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
 	const [selectedTaskNames, setSelectedTaskNames] = useState<string[]>([]);
@@ -700,20 +704,58 @@ const TaskDepsGraph = () => {
 			vscodeClient.request({ queryKey }) as Promise<TaskFlowGraphData>,
 	});
 
+	// calls that depend on the arguments handed down from the selected tasks
+	const callRoots = [...new Set([...selectedOptions, ...selectedTaskNames])];
+	const callsQuery = useQuery({
+		queryKey: ["taskCallEdges", ...callRoots],
+		queryFn: () =>
+			vscodeClient.request({
+				queryKey: ["taskCallEdges"],
+				variables: { selected: callRoots },
+			}) as Promise<TaskGraphEdge[]>,
+		enabled: callRoots.length > 0 && showCalls,
+	});
+
+	const callEdges =
+		callRoots.length > 0 ? (callsQuery.data ?? NO_EDGES) : NO_EDGES;
+
 	const allTasks = graphQuery.data?.tasks ?? [];
 	const { tasks, graphEdges } = useMemo(() => {
-		const tasks = showHidden
-			? (graphQuery.data?.tasks ?? [])
-			: (graphQuery.data?.tasks ?? []).filter((task) => !task.hide);
+		const baseTasks = graphQuery.data?.tasks ?? [];
+		const placeholders: FlowTask[] = [];
+		for (const edge of callEdges) {
+			const caller = baseTasks.find((task) => task.name === edge.from);
+			if (edge.unresolved && caller) {
+				placeholders.push({
+					...caller,
+					name: edge.to,
+					aliases: [],
+					displayName: edge.unresolved,
+					description: "Unknown until run: the arguments are not set",
+					run: [],
+					sourceLabel: "unresolved call",
+					hide: false,
+				});
+			}
+		}
+		const allEdges = [...(graphQuery.data?.edges ?? []), ...callEdges];
+		const uniqueEdges = [
+			...new Map(
+				allEdges.map((e) => [`${e.kind}:${e.from}->${e.to}`, e]),
+			).values(),
+		];
+		const tasks = [...baseTasks, ...placeholders].filter(
+			(task) => showHidden || !task.hide,
+		);
 		const taskNames = new Set(tasks.map((task) => task.name));
-		const graphEdges = (graphQuery.data?.edges ?? []).filter(
+		const graphEdges = uniqueEdges.filter(
 			(edge) =>
 				taskNames.has(edge.from) &&
 				taskNames.has(edge.to) &&
 				(edge.kind === "run" ? showCalls : showDependencies),
 		);
 		return { tasks, graphEdges };
-	}, [graphQuery.data, showHidden, showDependencies, showCalls]);
+	}, [graphQuery.data, callEdges, showHidden, showDependencies, showCalls]);
 	// grouping only makes sense with several projects
 	const hasMultipleProjects = new Set(tasks.map((t) => t.projectKey)).size > 1;
 	const groupingEnabled = groupByProject && hasMultipleProjects;

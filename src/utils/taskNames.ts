@@ -320,7 +320,7 @@ export function findTasksMatchingDependsPattern(
 	);
 }
 
-function findTasksMatchingDependsPatternForRoot(
+export function findTasksMatchingDependsPatternForRoot(
 	tasks: MiseTask[],
 	pattern: string,
 	ownerConfigRoot: string | null,
@@ -352,21 +352,27 @@ export type TaskGraphEdge = {
 };
 
 /**
- * Replaces `{{ vars.NAME }}` and `{{ env.NAME }}` with the known values. Other
+ * Replaces `{{ vars.NAME }}`, `{{ env.NAME }}` and `{{ usage.NAME }}` with the known values. Other
  * templates stay as they are, the caller skips what is still templated.
  */
 export function expandTaskTemplate(
 	text: string,
-	scope: { vars: Record<string, string>; env: Record<string, string> },
+	scope: {
+		vars: Record<string, string>;
+		env: Record<string, string>;
+		/** arguments of the task, when known */
+		usage?: Record<string, string>;
+	},
 ): string {
 	return text.replace(
-		/\{\{\s*(vars|env)\.([\w-]+)\s*\}\}/g,
-		(match, kind: "vars" | "env", name: string) => scope[kind][name] ?? match,
+		/\{\{\s*(vars|env|usage)\.([\w-]+)\s*\}\}/g,
+		(match, kind: "vars" | "env" | "usage", name: string) =>
+			scope[kind]?.[name] ?? match,
 	);
 }
 
 /** Task patterns called by the `run` entries (`{ task }` and `{ tasks }`) */
-function getRunEntryPatterns(run: MiseTask["run"]): string[] {
+export function getRunEntryPatterns(run: MiseTask["run"]): string[] {
 	return (run ?? []).flatMap((entry) => {
 		if (typeof entry === "string") {
 			return [];
