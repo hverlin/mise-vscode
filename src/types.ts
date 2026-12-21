@@ -371,11 +371,7 @@ type MiseBootstrapResourceId = {
 
 /** The operation needed to converge a declarative resource */
 type MiseBootstrapResourceAction =
-	| "create"
-	| "update"
-	| "remove"
-	| "noop"
-	| "unknown";
+	"create" | "update" | "remove" | "noop" | "unknown";
 
 /**
  * One declarative bootstrap resource, as reported by the `files`, `services`,

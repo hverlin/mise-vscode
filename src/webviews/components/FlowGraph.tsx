@@ -12,7 +12,7 @@ import {
 	Position,
 	ReactFlow,
 	useReactFlow,
-	useStore,
+	useViewportStore,
 } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@xyflow/react/dist/style.css";
@@ -37,8 +37,8 @@ function FitOnFocus({ focus }: { focus?: NodeFocusRequest }) {
  */
 function FitOnChange({ signal }: { signal?: string }) {
 	const { fitView } = useReactFlow();
-	const width = useStore((s) => s.width);
-	const height = useStore((s) => s.height);
+	const width = useViewportStore((s) => s.width);
+	const height = useViewportStore((s) => s.height);
 	const lastFit = useRef<{ width: number; height: number } | null>(null);
 
 	// react-flow measures the updated nodes after the commit, fitting right
@@ -348,7 +348,7 @@ function BottomToolbar({
 	extra?: React.ReactNode;
 }) {
 	const { zoomIn, zoomOut, fitView } = useReactFlow();
-	const zoom = useStore((s) => s.transform[2]);
+	const zoom = useViewportStore((s) => s.transform[2]);
 	return (
 		<Panel position="bottom-center" className="graph-bottom-toolbar">
 			<button
@@ -502,7 +502,7 @@ export function FlowGraph({
 			edges={hover.edges}
 			nodeTypes={nodeTypes}
 			edgeTypes={edgeTypes}
-			colorMode={colorMode}
+			forceColorMode={colorMode}
 			fitView
 			minZoom={0.2}
 			fitViewOptions={{ maxZoom: 1 }}
