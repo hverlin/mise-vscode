@@ -427,7 +427,8 @@ export function getTaskDependencyEdges(
 		const scope = getScope(task);
 		for (const entry of getRunEntryPatterns(task.run)) {
 			const pattern = expandTaskTemplate(entry, scope);
-			if (!pattern.includes("{{")) {
+			// only the name has to be known, the arguments may stay templated
+			if (!pattern.trim().split(/\s+/)[0]?.includes("{{")) {
 				addEdges(task, "run", pattern);
 			}
 		}

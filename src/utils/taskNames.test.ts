@@ -1008,6 +1008,19 @@ describe("getTaskDependencyEdges", () => {
 		]);
 	});
 
+	it("links a call whose arguments are templated", () => {
+		const tasks = [
+			{
+				...createTask("guide:debug", "/repo/mise.toml"),
+				run: [{ task: "debug:package {{usage.bin}}" }],
+			},
+			createTask("debug:package", "/etc/mise/conf.d/debug.toml"),
+		];
+		expect(getTaskDependencyEdges(tasks)).toEqual([
+			{ from: "guide:debug", to: "debug:package", kind: "run" },
+		]);
+	});
+
 	it("does not create self edges", () => {
 		const selfReferencing = [
 			{
