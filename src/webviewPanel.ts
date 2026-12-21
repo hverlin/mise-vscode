@@ -13,6 +13,7 @@ import {
 import type { MiseService } from "./miseService";
 import { displayPathRelativeTo, expandPath } from "./utils/fileUtils";
 import { logger } from "./utils/logger";
+import { getTaskTemplateScopes } from "./utils/taskTemplateScope";
 import {
 	getTaskDependencyEdges,
 	getTaskDisplayName,
@@ -186,6 +187,11 @@ export default class WebViewPanel {
 									]);
 									const workspaceRoot =
 										this.miseService.getCurrentWorkspaceFolderPath();
+									const scopes = await getTaskTemplateScopes(
+										tasks,
+										workspaceRoot,
+										(dir) => this.miseService.getTemplateScopeIn(dir),
+									);
 									return {
 										tasks: tasks.map((task) => {
 											return {
@@ -199,7 +205,12 @@ export default class WebViewPanel {
 												projectLabel: getTaskProjectLabel(task, workspaceRoot),
 											};
 										}),
-										edges: getTaskDependencyEdges(tasks, projects),
+										edges: getTaskDependencyEdges(
+											tasks,
+											projects,
+											(task) =>
+												scopes.get(task.name) ?? { vars: {}, env: {} },
+										),
 									};
 								});
 							}

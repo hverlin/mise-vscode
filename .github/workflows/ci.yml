@@ -35,6 +35,15 @@ jobs:
       - run: node --run test
       - run: node --run build
 
+      - name: Package the extension
+        run: npx --yes @vscode/vsce package --no-dependencies --out mise-vscode.vsix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: mise-vscode-${{ github.sha }}
+          path: mise-vscode.vsix
+          retention-days: 7
+          if-no-files-found: error
+
   # same build as .github/workflows/docs.yml, so a docs breakage (e.g. a
   # lockfile losing the docs importer) fails the PR instead of the deploy
   docs:

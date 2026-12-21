@@ -40,7 +40,7 @@ type FlowTask = MiseTask & {
 type TaskGraphEdge = {
 	from: string;
 	to: string;
-	kind: "depends" | "wait_for" | "depends_post";
+	kind: "depends" | "wait_for" | "depends_post" | "run";
 	optional?: boolean;
 };
 type TaskFlowGraphData = { tasks: FlowTask[]; edges: TaskGraphEdge[] };
@@ -638,6 +638,9 @@ const edgeStyleForKind = (edge: TaskGraphEdge): Partial<Edge> => {
 	if (edge.kind === "wait_for") {
 		style.strokeDasharray = "7 4";
 		label = "wait for";
+	} else if (edge.kind === "run") {
+		style.strokeDasharray = "10 3 2 3";
+		label = "calls";
 	} else if (edge.kind === "depends_post") {
 		style.strokeDasharray = "2 4";
 		label = "post";
@@ -678,6 +681,8 @@ const TaskDepsGraph = () => {
 	const [onlyConnected, setOnlyConnected] = useState(false);
 	const [groupByProject, setGroupByProject] = useState(true);
 	const [showHidden, setShowHidden] = useState(true);
+	const [showDependencies, setShowDependencies] = useState(true);
+	const [showCalls, setShowCalls] = useState(true);
 	const [displayMode, setDisplayMode] =
 		useState<CardDisplayMode>("description");
 	const [searchTerm, setSearchTerm] = useState("");
@@ -702,10 +707,13 @@ const TaskDepsGraph = () => {
 			: (graphQuery.data?.tasks ?? []).filter((task) => !task.hide);
 		const taskNames = new Set(tasks.map((task) => task.name));
 		const graphEdges = (graphQuery.data?.edges ?? []).filter(
-			(edge) => taskNames.has(edge.from) && taskNames.has(edge.to),
+			(edge) =>
+				taskNames.has(edge.from) &&
+				taskNames.has(edge.to) &&
+				(edge.kind === "run" ? showCalls : showDependencies),
 		);
 		return { tasks, graphEdges };
-	}, [graphQuery.data, showHidden]);
+	}, [graphQuery.data, showHidden, showDependencies, showCalls]);
 	// grouping only makes sense with several projects
 	const hasMultipleProjects = new Set(tasks.map((t) => t.projectKey)).size > 1;
 	const groupingEnabled = groupByProject && hasMultipleProjects;
@@ -870,8 +878,20 @@ const TaskDepsGraph = () => {
 				]
 			: []),
 		{
+			id: "show-dependencies",
+			label: "Show dependencies",
+			checked: showDependencies,
+			onChange: setShowDependencies,
+		},
+		{
+			id: "show-calls",
+			label: "Show calls / subtasks",
+			checked: showCalls,
+			onChange: setShowCalls,
+		},
+		{
 			id: "only-connected",
-			label: "Only tasks with dependencies",
+			label: "Only tasks with dependencies or calls",
 			checked: onlyConnected,
 			onChange: setOnlyConnected,
 		},

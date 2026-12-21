@@ -346,9 +346,36 @@ export type TaskGraphEdge = {
 	from: string;
 	/** name of the task it depends on */
 	to: string;
-	kind: (typeof DEPENDS_KEYWORDS)[number];
+	/** `run` marks a task called from the `run` entries of another task */
+	kind: (typeof DEPENDS_KEYWORDS)[number] | "run";
 	optional?: boolean;
 };
+
+/**
+ * Replaces `{{ vars.NAME }}` and `{{ env.NAME }}` with the known values. Other
+ * templates stay as they are, the caller skips what is still templated.
+ */
+export function expandTaskTemplate(
+	text: string,
+	scope: { vars: Record<string, string>; env: Record<string, string> },
+): string {
+	return text.replace(
+		/\{\{\s*(vars|env)\.([\w-]+)\s*\}\}/g,
+		(match, kind: "vars" | "env", name: string) => scope[kind][name] ?? match,
+	);
+}
+
+/** Task patterns called by the `run` entries (`{ task }` and `{ tasks }`) */
+function getRunEntryPatterns(run: MiseTask["run"]): string[] {
+	return (run ?? []).flatMap((entry) => {
+		if (typeof entry === "string") {
+			return [];
+		}
+		return [entry.task, ...(entry.tasks ?? [])].filter(
+			(pattern): pattern is string => !!pattern?.trim(),
+		);
+	});
+}
 
 /**
  * Dependency edges between tasks, resolving every depends form (qualified
@@ -357,12 +384,53 @@ export type TaskGraphEdge = {
 export function getTaskDependencyEdges(
 	tasks: MiseTask[],
 	projects: MiseProject[] = [],
+	/** values for the templates of a task, resolved from the task up */
+	getScope: (task: MiseTask) => {
+		vars: Record<string, string>;
+		env: Record<string, string>;
+	} = () => ({ vars: {}, env: {} }),
 ): TaskGraphEdge[] {
 	const edges: TaskGraphEdge[] = [];
 	const seen = new Set<string>();
 
+	const addEdges = (
+		task: MiseTask,
+		kind: TaskGraphEdge["kind"],
+		pattern: string,
+		optional?: boolean,
+	) => {
+		const targets = findTasksMatchingDependsPatternForRoot(
+			tasks,
+			pattern,
+			getTaskConfigRoot(task),
+			projects,
+		);
+		for (const target of targets) {
+			if (target.name === task.name) {
+				continue;
+			}
+			const key = `${task.name}\0${target.name}\0${kind}`;
+			if (seen.has(key)) {
+				continue;
+			}
+			seen.add(key);
+			edges.push({
+				from: task.name,
+				to: target.name,
+				kind,
+				...(optional ? { optional } : {}),
+			});
+		}
+	};
+
 	for (const task of tasks) {
-		const ownerConfigRoot = getTaskConfigRoot(task);
+		const scope = getScope(task);
+		for (const entry of getRunEntryPatterns(task.run)) {
+			const pattern = expandTaskTemplate(entry, scope);
+			if (!pattern.includes("{{")) {
+				addEdges(task, "run", pattern);
+			}
+		}
 		for (const kind of DEPENDS_KEYWORDS) {
 			for (const depend of task[kind] ?? []) {
 				const pattern = getDependsEntryPattern(depend);
@@ -373,29 +441,7 @@ export function getTaskDependencyEdges(
 					typeof depend === "object" && !Array.isArray(depend)
 						? depend.optional
 						: undefined;
-
-				const targets = findTasksMatchingDependsPatternForRoot(
-					tasks,
-					pattern,
-					ownerConfigRoot,
-					projects,
-				);
-				for (const target of targets) {
-					if (target.name === task.name) {
-						continue;
-					}
-					const key = `${task.name}\0${target.name}\0${kind}`;
-					if (seen.has(key)) {
-						continue;
-					}
-					seen.add(key);
-					edges.push({
-						from: task.name,
-						to: target.name,
-						kind,
-						...(optional ? { optional } : {}),
-					});
-				}
+				addEdges(task, kind, pattern, optional);
 			}
 		}
 	}
