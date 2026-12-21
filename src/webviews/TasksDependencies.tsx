@@ -642,7 +642,6 @@ const edgeStyleForKind = (edge: TaskGraphEdge): Partial<Edge> => {
 		label = "wait for";
 	} else if (edge.kind === "run") {
 		style.strokeDasharray = "10 3 2 3";
-		label = "calls";
 	} else if (edge.kind === "depends_post") {
 		style.strokeDasharray = "2 4";
 		label = "post";
