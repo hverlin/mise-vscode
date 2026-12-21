@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.33.0](https://github.com/hverlin/mise-vscode/compare/v1.32.0...v1.33.0) (2026-12-21)
+
+
+### Features
+
+* add subtask relations to the graph ([#417](https://github.com/hverlin/mise-vscode/issues/417)) ([16f6e86](https://github.com/hverlin/mise-vscode/commit/16f6e860a72340fd64baf0d132b32eb041f66f33))
+* **bootstrap:** support macOS command line tools ([#408](https://github.com/hverlin/mise-vscode/issues/408)) ([0534771](https://github.com/hverlin/mise-vscode/commit/0534771cafd731543925209342280e076ec7ab0d))
+* run mise lsp for the mise config files (experimental) ([#391](https://github.com/hverlin/mise-vscode/issues/391)) ([adc0f29](https://github.com/hverlin/mise-vscode/commit/adc0f292488561b737ccb7c056d42a116053f52c))
+
+
+### Bug Fixes
+
+* do not check the keys of rust-toolchain.toml ([3e87d38](https://github.com/hverlin/mise-vscode/commit/3e87d38c47b4a8c42022ae2ae7565fdea966a297)), refs [#399](https://github.com/hverlin/mise-vscode/issues/399)
+* resolve the tools of a monorepo project from its directory ([d78c273](https://github.com/hverlin/mise-vscode/commit/d78c273bb35a040bba0ac0d5ad747e0618f3e7aa)), refs [#409](https://github.com/hverlin/mise-vscode/issues/409)
+* **tasks:** do not report a task that only starts daemons as empty ([#411](https://github.com/hverlin/mise-vscode/issues/411)) ([d99aabc](https://github.com/hverlin/mise-vscode/commit/d99aabc3401b8993c8cb97a142ae3c1cf1010b4e))
+* trust a saved env file mise refused before the save ended ([b472015](https://github.com/hverlin/mise-vscode/commit/b4720158c07f0ad88d5ed6173d78cf76ccbe7b06))
+
 ## [1.32.0](https://github.com/hverlin/mise-vscode/compare/v1.31.4...v1.32.0) (2026-10-26)
 
 
