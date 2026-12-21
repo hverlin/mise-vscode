@@ -258,8 +258,7 @@ function enclosingTablePath(
 
 /** An open `[` array or `{` inline table around the cursor */
 type TomlFrame =
-	| { kind: "array"; index: number }
-	| { kind: "table"; key: string | undefined };
+	{ kind: "array"; index: number } | { kind: "table"; key: string | undefined };
 
 /** The assignment the cursor sits in the value of, looking at earlier lines */
 function findEnclosingAssignment(

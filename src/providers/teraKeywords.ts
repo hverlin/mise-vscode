@@ -494,11 +494,7 @@ export const teraKeywords = [
 
 /** What can be typed at the end of a Tera expression */
 export type TeraCompletionContext =
-	| "filter"
-	| "test"
-	| "attribute"
-	| "string"
-	| "expression";
+	"filter" | "test" | "attribute" | "string" | "expression";
 
 /**
  * Whether text ends inside a string literal of the last Tera expression or

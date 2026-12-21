@@ -12,6 +12,9 @@ updates:
     ignore:
       # pinned to the minimum VS Code of engines.vscode, bumped with it
       - dependency-name: '@types/vscode'
+      # a `jsr:` dependency, which Dependabot looks up under the wrong name on
+      # npm.jsr.io: the 404 fails the whole job. To bump by hand
+      - dependency-name: '@std/collections'
 
   - package-ecosystem: github-actions
     directory: '/'

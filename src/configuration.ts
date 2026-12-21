@@ -161,10 +161,7 @@ export const getConfiguredBinPath = (): string | undefined => {
 };
 
 export type BinPathSource =
-	| "workspaceFolder"
-	| "workspace"
-	| "global"
-	| "default";
+	"workspaceFolder" | "workspace" | "global" | "default";
 
 /**
  * Where `mise.binPath` is set. The setting is `window` scoped, so a repository
