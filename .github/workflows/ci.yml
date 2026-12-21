@@ -14,7 +14,7 @@ env:
   MISE_LOCKED: "1"
   # the mise release the extension was last reviewed against: bump it after
   # going through the releases since (https://github.com/jdx/mise/releases).
-  # Set in ci.yml and publish.yml
+  # Set in ci.yml, package.yml and publish.yml
   REVIEWED_MISE_VERSION: "2026.10.20"
 
 jobs:
