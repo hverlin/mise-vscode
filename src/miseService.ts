@@ -437,7 +437,7 @@ export class MiseService {
 			this.bootstrapCache.clear(),
 		]);
 		this.configToolsCache.clear();
-		this.recentOutdatedTools = undefined;
+		this.recentOutdatedTools.clear();
 		this.lockfileCheckFailures.clear();
 		this.eventEmitter.fire();
 	}
@@ -1788,7 +1788,7 @@ export class MiseService {
 		} catch (error) {
 			if (error instanceof Error && error.message.includes("mise trust")) {
 				if (await this.handleUntrustedFile()) {
-					return this.getCurrentTools();
+					return this.getCurrentTools({ useCache, local, configRootPath });
 				}
 				return [];
 			}
@@ -1809,8 +1809,14 @@ export class MiseService {
 		descriptions: Promise<Map<string, string>>;
 	};
 
-	/** the last `mise outdated`, which a hover uses instead of running it */
-	private recentOutdatedTools?: { tools: MiseToolUpdate[]; at: number };
+	/**
+	 * the last `mise outdated`, which a hover uses instead of running it, by
+	 * monorepo project directory (empty for the workspace root)
+	 */
+	private readonly recentOutdatedTools = new Map<
+		string,
+		{ tools: MiseToolUpdate[]; at: number }
+	>();
 
 	/**
 	 * `[tools]` tables of the config files, re-read when a file changes. `null`
@@ -1920,12 +1926,18 @@ export class MiseService {
 		bump = false,
 		// the last result when it is less than a minute old, e.g. for a hover
 		allowStale = false,
+		configRootPath = undefined,
+	}: {
+		bump?: boolean;
+		allowStale?: boolean;
+		/** Check the tools of this directory instead of the workspace root (monorepo project) */
+		configRootPath?: string;
 	} = {}): Promise<Array<MiseToolUpdate>> {
 		if (!this.getMiseBinaryPath()) {
 			return [];
 		}
 
-		const recent = this.recentOutdatedTools;
+		const recent = this.recentOutdatedTools.get(configRootPath ?? "");
 		if (
 			allowStale &&
 			!bump &&
@@ -1937,12 +1949,13 @@ export class MiseService {
 
 		// --bump is only requested explicitly (button click), so bypass the TTL
 		// cache to make sure a new check is performed each time
+		const inConfigRoot = configRootPath ? ["-C", configRootPath] : [];
 		const { stdout } = bump
 			? await this.dedupeCache.execCmd({
-					args: ["outdated", "--bump", "--json"],
+					args: [...inConfigRoot, "outdated", "--bump", "--json"],
 				})
 			: await this.cache.execCmd({
-					args: ["outdated", "--json"],
+					args: [...inConfigRoot, "outdated", "--json"],
 					retainOnParseError: true,
 				});
 
@@ -1972,7 +1985,10 @@ export class MiseService {
 			};
 		});
 		if (!bump) {
-			this.recentOutdatedTools = { tools, at: Date.now() };
+			this.recentOutdatedTools.set(configRootPath ?? "", {
+				tools,
+				at: Date.now(),
+			});
 		}
 		return tools;
 	}
@@ -2699,12 +2715,25 @@ export class MiseService {
 		}
 	}
 
-	async miseToolInfo(toolName: string) {
+	async miseToolInfo(
+		toolName: string,
+		{
+			configRootPath = undefined,
+		}: {
+			/** Resolve the tool from this directory instead of the workspace root (monorepo project) */
+			configRootPath?: string;
+		} = {},
+	) {
 		if (!this.getMiseBinaryPath()) {
 			return;
 		}
 		const { stdout } = await this.longTTLCache.execCmd({
-			args: ["tool", toolName, "--json"],
+			args: [
+				...(configRootPath ? ["-C", configRootPath] : []),
+				"tool",
+				toolName,
+				"--json",
+			],
 		});
 		return JSON.parse(stdout) as MiseToolInfo;
 	}

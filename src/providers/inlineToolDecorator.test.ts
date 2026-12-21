@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as vscode from "vscode";
 import type { MiseService } from "../miseService";
-import { refreshToolInfoInVisibleEditors } from "./inlineToolDecorator";
+import {
+	getToolsScope,
+	refreshToolInfoInVisibleEditors,
+} from "./inlineToolDecorator";
 
 type FakeDecorationType = {
 	options: vscode.DecorationRenderOptions;
@@ -114,6 +117,9 @@ function createMiseService(
 ) {
 	return {
 		getCurrentConfigFiles: async () => configFiles,
+		getMiseConfigFiles: async () => configFiles.map((path) => ({ path })),
+		getAllCachedTasks: async () => [],
+		getCurrentWorkspaceFolderPath: () => "/repo",
 		getCurrentTools: async () => state.tools,
 		getOutdatedTools: async () => state.outdated,
 		getEnvWithInfo: async () => [],
@@ -257,5 +263,124 @@ describe("refreshToolInfoInVisibleEditors", () => {
 		await refreshToolInfoInVisibleEditors(miseService, context);
 		expect(toolVersions.inline()).toEqual(["0: \t\t# Not installed"]);
 		expect(toolVersions.gutter().map((g) => g.line)).toEqual([0]);
+	});
+
+	it("resolves the tools of a monorepo project from its directory", async () => {
+		const project = `/repo/project-${folderCount++}`;
+		const fsPath = `${project}/mise.toml`;
+		const document = createDocument('[tools]\npython = "3.12.1"', { fsPath });
+		const toml = createEditor(document);
+		setUp({ visible: [toml.editor], active: toml.editor });
+		const toolInfoRoots: unknown[] = [];
+		const miseService = {
+			getCurrentConfigFiles: async () => [fsPath],
+			// mise lists only the configs of the workspace root
+			getMiseConfigFiles: async () => [{ path: "/repo/mise.toml" }],
+			getAllCachedTasks: async () => [
+				{ name: `//${project.slice("/repo/".length)}:build`, source: fsPath },
+			],
+			getCurrentWorkspaceFolderPath: () => "/repo",
+			getCurrentTools: async ({ configRootPath = "" } = {}) =>
+				configRootPath === project ? [python("3.12.1", true)] : [],
+			getOutdatedTools: async () => [],
+			getEnvWithInfo: async ({ configRootPath = "" } = {}) =>
+				configRootPath === project
+					? [{ name: "PYTHONHOME", value: "", tool: "python" }]
+					: [],
+			miseToolInfo: async (_: string, options: unknown) => {
+				toolInfoRoots.push(options);
+				return { active_versions: [], installed_versions: ["3.13.17"] };
+			},
+		} as unknown as MiseService;
+
+		await refreshToolInfoInVisibleEditors(miseService, context);
+		expect(toml.inline()).toEqual(["1: \t\t# 3.12.1 → PYTHONHOME"]);
+		expect(toolInfoRoots).toEqual([]);
+	});
+
+	it("shows the outdated tools of a monorepo project, not of the root", async () => {
+		const project = `/repo/project-${folderCount++}`;
+		const fsPath = `${project}/mise.toml`;
+		const document = createDocument('[tools]\nnode = "22"\npython = "3.13"', {
+			fsPath,
+		});
+		const toml = createEditor(document);
+		setUp({ visible: [toml.editor], active: toml.editor });
+		const nodeUpdate = { ...pythonUpdate("22.0.0"), name: "node" };
+		const miseService = {
+			getCurrentConfigFiles: async () => [fsPath],
+			getMiseConfigFiles: async () => [{ path: "/repo/mise.toml" }],
+			getAllCachedTasks: async () => [
+				{ name: `//${project.slice("/repo/".length)}:build`, source: fsPath },
+			],
+			getCurrentWorkspaceFolderPath: () => "/repo",
+			getCurrentTools: async () => [node, python("3.13.10", true)],
+			// the root has an outdated node, the project an outdated python
+			getOutdatedTools: async ({ configRootPath = "" } = {}) =>
+				configRootPath === project ? [pythonUpdate("3.13.10")] : [nodeUpdate],
+			getEnvWithInfo: async () => [],
+		} as unknown as MiseService;
+
+		await refreshToolInfoInVisibleEditors(miseService, context);
+		expect(toml.gutter().map((g) => g.line)).toEqual([2]);
+	});
+});
+
+describe("getToolsScope", () => {
+	const scopeOf = (
+		fsPath: string,
+		{
+			taskNames = [],
+			taskSources = [],
+			projectConfigs = [],
+		}: {
+			taskNames?: string[];
+			taskSources?: string[];
+			projectConfigs?: string[];
+		},
+	) =>
+		getToolsScope(createDocument("", { fsPath }), {
+			getCurrentConfigFiles: async () => ["/repo/mise.toml", ...taskSources],
+			getMiseConfigFiles: async ({ configRootPath = "" } = {}) =>
+				["/repo/mise.toml", ...(configRootPath ? projectConfigs : [])].map(
+					(path) => ({ path }),
+				),
+			getAllCachedTasks: async () =>
+				taskNames.map((name) => ({ name, source: "/repo/api/mise.toml" })),
+			getCurrentWorkspaceFolderPath: () => "/repo",
+		} as unknown as MiseService);
+
+	it("resolves the configs of the workspace root from there", async () => {
+		expect(await scopeOf("/repo/mise.toml", {})).toEqual({});
+	});
+
+	it("resolves a config only the project lists from the project", async () => {
+		expect(
+			await scopeOf("/repo/api/.tool-versions", {
+				taskNames: ["//api:build"],
+				projectConfigs: ["/repo/api/.tool-versions"],
+			}),
+		).toEqual({ configRootPath: "/repo/api" });
+	});
+
+	it("leaves out a project config mise does not load", async () => {
+		expect(
+			await scopeOf("/repo/api/mise.dev.toml", {
+				taskNames: ["//api:build"],
+				projectConfigs: ["/repo/api/mise.toml"],
+			}),
+		).toBeUndefined();
+		// not in a project
+		expect(await scopeOf("/repo/other/mise.toml", {})).toBeUndefined();
+	});
+
+	it("uses the directory of a config when its project is unknown", async () => {
+		// the workspace is a folder of the monorepo, not its root
+		expect(
+			await scopeOf("/repo/api/mise.toml", {
+				taskNames: ["//packages/api:build"],
+				taskSources: ["/repo/api/mise.toml"],
+			}),
+		).toEqual({ configRootPath: "/repo/api" });
 	});
 });

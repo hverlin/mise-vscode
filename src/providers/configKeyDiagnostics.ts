@@ -1,6 +1,5 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { parse } from "toml-v1";
 import * as vscode from "vscode";
 import {
 	areConfigDiagnosticsEnabled,
@@ -12,17 +11,12 @@ import {
 	type ConfigKeyProblem,
 	findConfigKeyProblems,
 } from "../utils/configExplain";
-import {
-	expandConfigRoots,
-	getMonorepoConfigRoots,
-	getTaskIncludes,
-	isTaskInclude,
-} from "../utils/configFilesToExplain";
+import { getTaskIncludes, isTaskInclude } from "../utils/configFilesToExplain";
 import { expandPath } from "../utils/fileUtils";
 import { SCHEMA_DIAGNOSTIC_SOURCE } from "../utils/languageServer";
 import { logger } from "../utils/logger";
 import { isMiseConfigPath } from "../utils/miseUtilts";
-import { getConfigRootPaths } from "../utils/taskNames";
+import { findMonorepoProjects, readConfig } from "../utils/monorepoProjects";
 
 /** Config files change in storms, explain them once they settle */
 const REFRESH_DELAY_MS = 500;
@@ -48,24 +42,6 @@ function openConfigFiles(): string[] {
 			const uri = tabUri(tab);
 			return uri && isMiseConfigUri(uri) ? [expandPath(uri.fsPath)] : [];
 		});
-}
-
-/** A config file parsed, undefined when it cannot be read or parsed */
-async function readConfig(filePath: string): Promise<unknown> {
-	try {
-		return parse(await readFile(filePath, "utf8"));
-	} catch {
-		return undefined;
-	}
-}
-
-async function listDirectories(directory: string): Promise<string[]> {
-	const entries = await readdir(directory, { withFileTypes: true }).catch(
-		() => [],
-	);
-	return entries
-		.filter((entry) => entry.isDirectory())
-		.map((entry) => entry.name);
 }
 
 /** The directories a file is in, its own first, up to a workspace folder */
@@ -232,7 +208,7 @@ export class ConfigKeyDiagnostics implements vscode.Disposable {
 				.getMiseConfigFiles()
 				.then((files) => files.map((file) => expandPath(file.path)))
 				.catch(() => [] as string[]),
-			this.findMonorepoProjects(folders),
+			findMonorepoProjects(this.miseService),
 		]);
 		const standard = (
 			await Promise.all(
@@ -335,37 +311,6 @@ export class ConfigKeyDiagnostics implements vscode.Disposable {
 		}
 		this.problems.delete(filePath);
 		this.collection.delete(vscode.Uri.file(filePath));
-	}
-
-	/**
-	 * The roots of the monorepo projects: from the tasks mise lists, and from
-	 * `[monorepo] config_roots`, for a project whose config mise refuses, and
-	 * so lists no task of, or that has no task
-	 */
-	private async findMonorepoProjects(folders: string[]): Promise<string[]> {
-		const workspaceRoot = this.miseService.getCurrentWorkspaceFolderPath();
-		const [tasks, declared] = await Promise.all([
-			this.miseService.getAllCachedTasks().catch(() => []),
-			Promise.all(
-				folders.map(async (folder) => {
-					const configs = await findStandardConfigFiles(folder);
-					const patterns = (await Promise.all(configs.map(readConfig))).flatMap(
-						getMonorepoConfigRoots,
-					);
-					return expandConfigRoots(folder, patterns, listDirectories);
-				}),
-			),
-		]);
-		const fromTasks = workspaceRoot
-			? getConfigRootPaths(tasks).map((configRoot) =>
-					path.join(workspaceRoot, configRoot),
-				)
-			: [];
-		return [
-			...new Set(
-				[...fromTasks, ...declared.flat()].map((root) => expandPath(root)),
-			),
-		];
 	}
 
 	/**

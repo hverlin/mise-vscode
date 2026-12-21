@@ -6,6 +6,7 @@ import { logger } from "../utils/logger";
 import { getCleanedToolName, getWebsiteForTool } from "../utils/miseUtilts";
 import { findToolUpdate, formatToolHover } from "../utils/toolHover";
 import { getToolIndexForDocument } from "../utils/toolIndex";
+import { getToolsScope } from "./inlineToolDecorator";
 
 /**
  * How long the hover waits for `mise outdated`, which may query the network,
@@ -16,12 +17,13 @@ const OUTDATED_TIMEOUT_MS = 1000;
 /** The outdated tools, or none when mise takes too long to list them */
 async function getOutdatedToolsForHover(
 	miseService: MiseService,
+	scope: { configRootPath?: string } | undefined,
 ): Promise<MiseToolUpdate[]> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
 		return await Promise.race([
 			// the result listed for the editor, a hover does not run mise each time
-			miseService.getOutdatedTools({ allowStale: true }),
+			miseService.getOutdatedTools({ ...scope, allowStale: true }),
 			new Promise<[]>((resolve) => {
 				timer = setTimeout(() => resolve([]), OUTDATED_TIMEOUT_MS);
 			}),
@@ -59,9 +61,12 @@ export const createToolHoverProvider = (
 				return;
 			}
 
+			const scope = await getToolsScope(document, miseService).catch(
+				() => undefined,
+			);
 			const [toolInfo, outdatedTools] = await Promise.all([
-				miseService.miseToolInfo(tool.toolName),
-				getOutdatedToolsForHover(miseService),
+				miseService.miseToolInfo(tool.toolName, scope),
+				getOutdatedToolsForHover(miseService, scope),
 			]);
 			if (!toolInfo) {
 				return;

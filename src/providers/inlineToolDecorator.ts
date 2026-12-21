@@ -6,11 +6,20 @@ import {
 	shouldShowToolVersionsDecorations,
 } from "../configuration";
 import type { MiseService } from "../miseService";
+import { getConfigRoot } from "../utils/configIncludes";
 import { expandPath } from "../utils/fileUtils";
 import { getSvgIcon } from "../utils/iconUtils";
 import { getLazyToolNames } from "../utils/lazyTools";
 import { logger } from "../utils/logger";
-import { getCleanedToolName, isToolVersionsFile } from "../utils/miseUtilts";
+import {
+	getCleanedToolName,
+	isMiseConfigPath,
+	isToolVersionsFile,
+} from "../utils/miseUtilts";
+import {
+	findMonorepoProjects,
+	findProjectOfFile,
+} from "../utils/monorepoProjects";
 import {
 	type DeclaredTool,
 	getToolIndexForDocument,
@@ -57,6 +66,55 @@ async function isLoadedConfigFile(
 	return files.includes(expandPath(document.uri.fsPath));
 }
 
+/**
+ * Where mise resolves the tools of a document from. A config of a monorepo
+ * project is not loaded from the workspace root, its versions are only known
+ * from the directory of the project. Undefined when mise does not load it.
+ */
+export async function getToolsScope(
+	document: vscode.TextDocument,
+	miseService: MiseService,
+): Promise<{ configRootPath?: string } | undefined> {
+	const filePath = expandPath(document.uri.fsPath);
+	const rootConfigs = await miseService.getMiseConfigFiles();
+	if (rootConfigs.some((file) => expandPath(file.path) === filePath)) {
+		return {};
+	}
+
+	const isLoaded = await isLoadedConfigFile(document, miseService);
+	if (
+		!isLoaded &&
+		!isMiseConfigPath(filePath) &&
+		!isToolVersionsFile(filePath)
+	) {
+		return undefined;
+	}
+
+	const configRootPath = findProjectOfFile(
+		filePath,
+		await findMonorepoProjects(miseService),
+	);
+	if (isLoaded) {
+		// a workspace opened inside a monorepo: its projects are not found
+		return {
+			configRootPath:
+				configRootPath ??
+				(isMiseConfigPath(filePath) ? getConfigRoot(filePath) : undefined),
+		};
+	}
+	if (!configRootPath) {
+		return undefined;
+	}
+	// the config of a project without tasks is only listed from the project,
+	// and one mise skips is not, e.g. mise.dev.toml without MISE_ENV=dev
+	const projectConfigs = await miseService.getMiseConfigFiles({
+		configRootPath,
+	});
+	return projectConfigs.some((file) => expandPath(file.path) === filePath)
+		? { configRootPath }
+		: undefined;
+}
+
 // keyed by document uri
 const activeDecorationsPerFileAndTool: {
 	[documentUri: string]: {
@@ -74,15 +132,16 @@ export async function showToolVersionInline(
 	document: vscode.TextDocument,
 	miseService: MiseService,
 ): Promise<void> {
-	if (!(await isLoadedConfigFile(document, miseService))) {
+	const scope = await getToolsScope(document, miseService);
+	if (!scope) {
 		return;
 	}
 
 	const showEnvVars = shouldShowToolEnvVarsDecorations();
 	const [tools, envsWithInfo] = await Promise.all([
-		miseService.getCurrentTools({ useCache: false }),
+		miseService.getCurrentTools({ useCache: false, ...scope }),
 		showEnvVars
-			? miseService.getEnvWithInfo().catch(() => [])
+			? miseService.getEnvWithInfo(scope).catch(() => [])
 			: Promise.resolve([]),
 	]);
 
@@ -139,7 +198,7 @@ export async function showToolVersionInline(
 					resolvedInstalled = toolFromList.installed;
 				} else {
 					try {
-						const info = await miseService.miseToolInfo(cleanedToolName);
+						const info = await miseService.miseToolInfo(cleanedToolName, scope);
 						if (!info) {
 							continue;
 						}
@@ -256,13 +315,14 @@ export async function showOutdatedToolsGutterIcons(
 	document: vscode.TextDocument,
 	miseService: MiseService,
 ): Promise<void> {
-	if (!(await isLoadedConfigFile(document, miseService))) {
+	const scope = await getToolsScope(document, miseService);
+	if (!scope) {
 		return;
 	}
 
 	const [outdatedTools, tools] = await Promise.all([
-		miseService.getOutdatedTools(),
-		miseService.getCurrentTools(),
+		miseService.getOutdatedTools(scope),
+		miseService.getCurrentTools(scope),
 	]);
 	// `mise outdated` lists the lazy tools as not installed, like missing ones
 	const lazyToolNames = getLazyToolNames(tools);
