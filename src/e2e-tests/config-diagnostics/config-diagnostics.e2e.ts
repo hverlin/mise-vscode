@@ -1,4 +1,5 @@
 import * as assert from "node:assert";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { MiseService } from "../../miseService";
@@ -189,5 +190,33 @@ suite("Config Diagnostics Test Suite", function () {
 		);
 		assert.deepEqual(codes(tasksUri, "unknown-key"), []);
 		await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+	});
+
+	test("does not check the keys of rust-toolchain.toml", async () => {
+		const toolchainUri = vscode.Uri.joinPath(
+			configUri,
+			"..",
+			"rust-toolchain.toml",
+		);
+		const originalConfig = await readFile(configUri.fsPath, "utf8");
+		try {
+			await writeFile(toolchainUri.fsPath, '[toolchain]\nchannel = "1.99.1"\n');
+			// a config mise loads, for it to list the idiomatic version files. The
+			// deprecated key, on a line of its own, tells when it was checked.
+			await writeFile(
+				configUri.fsPath,
+				'\n\n\nenv_path = ["bin"]\n[settings]\nidiomatic_version_file_enable_tools = ["rust"]\n',
+			);
+			const isChecked = () =>
+				summarize().some(
+					({ line, message }) => line === 3 && message.includes("env_path"),
+				);
+			await waitUntil(isChecked);
+			assert.ok(isChecked(), "the new mise.toml should be checked");
+			assert.deepEqual(codes(toolchainUri, "unknown-key"), []);
+		} finally {
+			await writeFile(configUri.fsPath, originalConfig);
+			await rm(toolchainUri.fsPath, { force: true });
+		}
 	});
 });

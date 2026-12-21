@@ -250,10 +250,12 @@ export class ConfigKeyDiagnostics implements vscode.Disposable {
 			(file) => !listedSet.has(file),
 		);
 		const includes = await this.findTaskIncludes(others);
+		// mise lists the idiomatic version files too, e.g. rust-toolchain.toml,
+		// whose keys are not the ones of a mise config
 		const configFiles = [
 			...listed,
 			...others.filter((file) => !includes.has(file)),
-		].filter((filePath) => filePath.endsWith(".toml"));
+		].filter(isMiseConfigPath);
 
 		const problemsByFile = new Map<string, ConfigKeyProblem[]>();
 		await Promise.all(
@@ -306,7 +308,7 @@ export class ConfigKeyDiagnostics implements vscode.Disposable {
 		if (
 			!this.supported ||
 			!this.isActive() ||
-			!filePath.endsWith(".toml") ||
+			!isMiseConfigPath(filePath) ||
 			(!this.listed.has(filePath) &&
 				(await this.findTaskIncludes([filePath])).has(filePath))
 		) {

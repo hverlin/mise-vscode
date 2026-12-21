@@ -361,6 +361,8 @@ describe("isMiseConfigPath", () => {
 			"/home/me/project/config.toml",
 			"/home/me/project/mise.json",
 			"/home/me/project/my-mise.toml",
+			// an idiomatic version file, which mise lists among its configs
+			"/home/me/project/rust-toolchain.toml",
 			// a conf.d directory only counts inside a mise directory
 			"/etc/nginx/conf.d/site.toml",
 			"/home/me/.config/mise/conf.d/notes.txt",
