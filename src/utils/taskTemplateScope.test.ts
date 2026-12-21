@@ -29,7 +29,7 @@ describe("getTaskTemplateScopes", () => {
 			source: "/repo/mise.toml",
 			description: "",
 			env: ["E=task"],
-		} as MiseTask;
+		} as unknown as MiseTask;
 		const scopes = await getTaskTemplateScopes(
 			[task],
 			"/repo",

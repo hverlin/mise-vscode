@@ -14,7 +14,6 @@ import * as os from "node:os";
 import path from "node:path";
 import { createCache } from "async-cache-dedupe";
 import { parse } from "toml-v1";
-import type { TemplateScope } from "./utils/taskTemplateScope";
 import * as vscode from "vscode";
 import { MISE_RELOAD } from "./commands";
 import {
@@ -103,6 +102,7 @@ import {
 	parseTaskInfoJson,
 } from "./utils/taskInfoParser";
 import { getConfigRootPaths } from "./utils/taskNames";
+import type { TemplateScope } from "./utils/taskTemplateScope";
 import {
 	parseToolSearchResults,
 	type ToolSearchResult,

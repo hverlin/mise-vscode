@@ -13,13 +13,13 @@ import {
 import type { MiseService } from "./miseService";
 import { displayPathRelativeTo, expandPath } from "./utils/fileUtils";
 import { logger } from "./utils/logger";
-import { getTaskTemplateScopes } from "./utils/taskTemplateScope";
 import {
 	getTaskDependencyEdges,
 	getTaskDisplayName,
 	getTaskProjectKey,
 	getTaskProjectLabel,
 } from "./utils/taskNames";
+import { getTaskTemplateScopes } from "./utils/taskTemplateScope";
 
 type PanelView = "TOOLS" | "SETTINGS" | "TASKS_DEPS" | "BOOTSTRAP" | "PROJECTS";
 
@@ -208,8 +208,7 @@ export default class WebViewPanel {
 										edges: getTaskDependencyEdges(
 											tasks,
 											projects,
-											(task) =>
-												scopes.get(task.name) ?? { vars: {}, env: {} },
+											(task) => scopes.get(task.name) ?? { vars: {}, env: {} },
 										),
 									};
 								});
