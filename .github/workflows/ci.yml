@@ -14,7 +14,7 @@ env:
   MISE_LOCKED: "1"
   # the mise release the extension was last reviewed against: bump it after
   # going through the releases since (https://github.com/jdx/mise/releases).
-  # Set in ci.yml and publish.yml
+  # Set in ci.yml, package.yml and publish.yml
   REVIEWED_MISE_VERSION: "2026.10.20"
 
 jobs:
@@ -34,15 +34,6 @@ jobs:
       - run: node --run ts-check
       - run: node --run test
       - run: node --run build
-
-      - name: Package the extension
-        run: npx --yes @vscode/vsce package --no-dependencies --out mise-vscode.vsix
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: mise-vscode-${{ github.sha }}
-          path: mise-vscode.vsix
-          retention-days: 7
-          if-no-files-found: error
 
   # same build as .github/workflows/docs.yml, so a docs breakage (e.g. a
   # lockfile losing the docs importer) fails the PR instead of the deploy
