@@ -962,6 +962,65 @@ describe("getTaskDependencyEdges", () => {
 		]);
 	});
 
+	it("creates run edges for task and tasks entries", () => {
+		const tasks = [
+			{
+				...createTask("package", "/repo/mise.toml"),
+				run: [
+					"cargo build",
+					{ task: "serve target/debug/app --flag" },
+					{ tasks: ["lint", "fmt"] },
+				],
+			},
+			createTask("serve", "/repo/mise.toml"),
+			createTask("lint", "/repo/mise.toml"),
+			createTask("fmt", "/repo/mise.toml"),
+		];
+		const edges = getTaskDependencyEdges(tasks);
+		expect(edges).toEqual([
+			{ from: "package", to: "serve", kind: "run" },
+			{ from: "package", to: "lint", kind: "run" },
+			{ from: "package", to: "fmt", kind: "run" },
+		]);
+	});
+
+	it("resolves vars and env in run entries, skipping unresolved templates", () => {
+		const tasks = [
+			{
+				...createTask("package", "/repo/mise.toml"),
+				run: [
+					{ task: "{{ vars.target }} --flag" },
+					{ task: "{{env.NEXT}}" },
+					{ task: "{{vars.missing}}" },
+					{ task: "{{usage.x}}" },
+				],
+			},
+			createTask("serve", "/repo/mise.toml"),
+			createTask("lint", "/repo/mise.toml"),
+		];
+		const edges = getTaskDependencyEdges(tasks, [], () => ({
+			vars: { target: "serve" },
+			env: { NEXT: "lint" },
+		}));
+		expect(edges).toEqual([
+			{ from: "package", to: "serve", kind: "run" },
+			{ from: "package", to: "lint", kind: "run" },
+		]);
+	});
+
+	it("links a call whose arguments are templated", () => {
+		const tasks = [
+			{
+				...createTask("guide:debug", "/repo/mise.toml"),
+				run: [{ task: "debug:package {{usage.bin}}" }],
+			},
+			createTask("debug:package", "/etc/mise/conf.d/debug.toml"),
+		];
+		expect(getTaskDependencyEdges(tasks)).toEqual([
+			{ from: "guide:debug", to: "debug:package", kind: "run" },
+		]);
+	});
+
 	it("does not create self edges", () => {
 		const selfReferencing = [
 			{

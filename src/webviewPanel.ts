@@ -13,12 +13,14 @@ import {
 import type { MiseService } from "./miseService";
 import { displayPathRelativeTo, expandPath } from "./utils/fileUtils";
 import { logger } from "./utils/logger";
+import { resolveCallsFrom } from "./utils/taskCallResolver";
 import {
 	getTaskDependencyEdges,
 	getTaskDisplayName,
 	getTaskProjectKey,
 	getTaskProjectLabel,
 } from "./utils/taskNames";
+import { getTaskTemplateScopes } from "./utils/taskTemplateScope";
 
 type PanelView = "TOOLS" | "SETTINGS" | "TASKS_DEPS" | "BOOTSTRAP" | "PROJECTS";
 
@@ -186,6 +188,11 @@ export default class WebViewPanel {
 									]);
 									const workspaceRoot =
 										this.miseService.getCurrentWorkspaceFolderPath();
+									const scopes = await getTaskTemplateScopes(
+										tasks,
+										workspaceRoot,
+										(dir) => this.miseService.getTemplateScopeIn(dir),
+									);
 									return {
 										tasks: tasks.map((task) => {
 											return {
@@ -199,8 +206,32 @@ export default class WebViewPanel {
 												projectLabel: getTaskProjectLabel(task, workspaceRoot),
 											};
 										}),
-										edges: getTaskDependencyEdges(tasks, projects),
+										edges: getTaskDependencyEdges(
+											tasks,
+											projects,
+											(task) => scopes.get(task.name) ?? { vars: {}, env: {} },
+										),
 									};
+								});
+							}
+							case "taskCallEdges": {
+								return executeAction(message, async () => {
+									const [tasks, projects] = await Promise.all([
+										this.miseService.getAllCachedTasks(),
+										this.miseService.getTasksGraph(),
+									]);
+									const scopes = await getTaskTemplateScopes(
+										tasks,
+										this.miseService.getCurrentWorkspaceFolderPath(),
+										(dir) => this.miseService.getTemplateScopeIn(dir),
+									);
+									const selected = message.variables?.selected;
+									return resolveCallsFrom(
+										tasks,
+										projects,
+										Array.isArray(selected) ? (selected as string[]) : [],
+										(task) => scopes.get(task.name) ?? { vars: {}, env: {} },
+									);
 								});
 							}
 							case "tasks": {

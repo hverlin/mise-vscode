@@ -102,6 +102,7 @@ import {
 	parseTaskInfoJson,
 } from "./utils/taskInfoParser";
 import { getConfigRootPaths } from "./utils/taskNames";
+import type { TemplateScope } from "./utils/taskTemplateScope";
 import {
 	parseToolSearchResults,
 	type ToolSearchResult,
@@ -3305,6 +3306,30 @@ export class MiseService {
 			logger.debug("mise tasks graph is not available:", error as Error);
 			return [];
 		}
+	}
+
+	/**
+	 * The `[vars]` and `[env]` mise resolves in a directory (parent configs
+	 * included), for `{{ vars.NAME }}` and `{{ env.NAME }}` in tasks.
+	 */
+	async getTemplateScopeIn(dir: string): Promise<TemplateScope> {
+		const empty = { vars: {}, env: {} };
+		if (!this.getMiseBinaryPath()) {
+			return empty;
+		}
+		const read = async (cmd: "vars" | "env") => {
+			try {
+				const { stdout } = await this.cache.execCmd({
+					args: ["-C", dir, cmd, "--json"],
+				});
+				return JSON.parse(stdout) as Record<string, string>;
+			} catch (error) {
+				logger.debug(`mise ${cmd} is not available:`, error as Error);
+				return {};
+			}
+		};
+		const [vars, env] = await Promise.all([read("vars"), read("env")]);
+		return { vars, env };
 	}
 
 	async isBootstrapAvailable() {
