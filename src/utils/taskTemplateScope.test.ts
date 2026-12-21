@@ -29,6 +29,7 @@ describe("getTaskTemplateScopes", () => {
 			source: "/repo/mise.toml",
 			description: "",
 			env: ["E=task"],
+			run: [{ task: "{{ vars.x }}" }],
 		} as unknown as MiseTask;
 		const scopes = await getTaskTemplateScopes(
 			[task],
@@ -43,5 +44,21 @@ describe("getTaskTemplateScopes", () => {
 			vars: { x: "task", y: "project" },
 			env: { E: "task", F: "project" },
 		});
+	});
+
+	it("does not read the scope of tasks without a template in their calls", async () => {
+		const task = {
+			name: "a",
+			source: "/repo/mise.toml",
+			description: "",
+			run: ["echo {{ vars.x }}", { task: "b {{usage.bin}}" }],
+		} as unknown as MiseTask;
+		let reads = 0;
+		const scopes = await getTaskTemplateScopes([task], "/repo", async () => {
+			reads++;
+			return { vars: {}, env: {} };
+		});
+		expect(scopes.size).toBe(0);
+		expect(reads).toBe(0);
 	});
 });

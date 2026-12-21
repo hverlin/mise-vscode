@@ -175,6 +175,8 @@ const MIN_MISE_VERSION_FOR_CONFIG_EXPLAIN = [2026, 10, 14] as const;
 const MIN_MISE_VERSION_FOR_REGISTRY_JSON = [2025, 12, 7] as const;
 /** the registry changes with mise only: its descriptions are kept this long */
 const REGISTRY_DESCRIPTIONS_TTL_MS = 10 * 60_000;
+/** `mise vars --json`. Before 2026.10.6, mise runs a task named `vars` instead */
+const MIN_MISE_VERSION_FOR_VARS_JSON = [2026, 10, 22] as const;
 /** `mise search npm:...` (and `cargo:`, `gem:`, `dotnet:`) */
 const MIN_MISE_VERSION_FOR_PACKAGE_SEARCH = [2026, 9, 13] as const;
 /** `mise lock --dry-run --json`, `--bump`, `--upgrade`, and format 3 */
@@ -3328,7 +3330,13 @@ export class MiseService {
 				return {};
 			}
 		};
-		const [vars, env] = await Promise.all([read("vars"), read("env")]);
+		const hasVars = await this.hasValidMiseVersion(
+			MIN_MISE_VERSION_FOR_VARS_JSON,
+		);
+		const [vars, env] = await Promise.all([
+			hasVars ? read("vars") : {},
+			read("env"),
+		]);
 		return { vars, env };
 	}
 

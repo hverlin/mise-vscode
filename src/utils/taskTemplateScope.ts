@@ -59,10 +59,22 @@ export function readTaskVars(
 	return {};
 }
 
+/** Whether a task calls others with a `{{ vars.NAME }}` or `{{ env.NAME }}` */
+const callsWithTemplates = (task: MiseTask) =>
+	(task.run ?? []).some(
+		(entry) =>
+			typeof entry !== "string" &&
+			[entry.task, ...(entry.tasks ?? []), ...(entry.args ?? [])].some((text) =>
+				/\{\{\s*(vars|env)\./.test(text ?? ""),
+			),
+	);
+
 /**
- * The scope of every task, resolved like mise does it: the task's own `vars`
- * and `env` win over what its project configs define, which wins over their
- * parents (mise already merges those per directory).
+ * The scope of the tasks whose calls need it, resolved like mise does it: the
+ * task's own `vars` and `env` win over what its project configs define, which
+ * wins over their parents (mise already merges those per directory). Reading
+ * the env of a directory runs its `_.source` scripts, so the other tasks are
+ * left out.
  */
 export async function getTaskTemplateScopes(
 	tasks: MiseTask[],
@@ -81,6 +93,9 @@ export async function getTaskTemplateScopes(
 	const scopes = new Map<string, TemplateScope>();
 
 	for (const task of tasks) {
+		if (!callsWithTemplates(task)) {
+			continue;
+		}
 		const dir =
 			(workspaceRoot && getTaskProjectRootPath(task, workspaceRoot)) ||
 			path.dirname(expandPath(task.source));
