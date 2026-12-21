@@ -729,6 +729,32 @@ export class MiseService {
 	}
 
 	/**
+	 * VS Code writes a file before it marks its document as saved. A mise
+	 * command running at that time can already refuse the new content: wait for
+	 * the save to end, or for the write to be no longer expected.
+	 */
+	private async waitForSave(filePath: string, expiresAt: number) {
+		const isFile = (document: vscode.TextDocument) =>
+			expandPath(document.uri.fsPath) === filePath;
+		if (!vscode.workspace.textDocuments.find(isFile)?.isDirty) {
+			return;
+		}
+		await new Promise<void>((resolve) => {
+			const done = () => {
+				clearTimeout(timeout);
+				listener.dispose();
+				resolve();
+			};
+			const timeout = setTimeout(done, expiresAt - Date.now());
+			const listener = vscode.workspace.onDidSaveTextDocument((document) => {
+				if (isFile(document)) {
+					done();
+				}
+			});
+		});
+	}
+
+	/**
 	 * Whether the file on disk is the one the user saved in VS Code: an env
 	 * file is trusted again only then, not after a write from outside that
 	 * happened around the save
@@ -946,9 +972,12 @@ export class MiseService {
 		}
 
 		const renew = async () => {
-			if (this.isEnvFile(key) && !(await this.isSavedInEditor(key))) {
-				logger.info(`Not trusting ${key}: it changed outside VS Code`);
-				return;
+			if (this.isEnvFile(key)) {
+				await this.waitForSave(key, expiresAt);
+				if (!(await this.isSavedInEditor(key))) {
+					logger.info(`Not trusting ${key}: it changed outside VS Code`);
+					return;
+				}
 			}
 			await this.miseTrustFile(key);
 		};
