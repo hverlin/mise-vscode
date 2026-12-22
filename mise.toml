@@ -3,6 +3,9 @@ node = "24"
 hk = "2.5.0"
 aube = "2.7.0"
 bun = "1.4.2"
+arbitre = "3.1.0"
+# used by arbitre to check the `run:` scripts of the workflows
+shellcheck = "0.11.0"
 
 [settings]
 lockfile = true
@@ -112,6 +115,10 @@ run = "hk check --step tsc -a"
 description = "Lint the project with biome"
 run = "hk check --step biome -a"
 
+[tasks.arbitre-lint]
+description = "Lint the GitHub Actions workflows with arbitre"
+run = "hk check --step arbitre -a"
+
 [tasks.lint]
 description = "Lint the project + type-check"
 run = "hk check"
@@ -128,9 +135,19 @@ run = "node --run test"
 # the pkl extension is not on the marketplace, so its vsix is fetched first
 run = ["node --run fetch-pkl-vsix", "node --run e2e-tests"]
 
+[tasks.arbitre-run]
+description = "Run a job of a workflow locally in a Linux container (needs docker), e.g. `mise run arbitre-run ci -j build`"
+# the default image of arbitre has no curl, which mise-action needs. The platform
+# is the one of the machine: aube cannot sandbox the install scripts when emulated
+run = """
+arbitre run \\
+  --container=buildpack-deps:noble-scm@sha256:986ae9dd1f0bac31a239bf062859957b41ce5df0d193207ac8c61f67610f9b09 \\
+  --platform "linux/$(uname -m)" \\
+  --env-file .github/arbitre-run.env"""
+
 [tasks.e2e-test-action]
-tools = { act = "latest" }
-run = "act push -j e2e-tests"
+description = "Run the e2e-tests job of the CI workflow locally"
+run = "mise run arbitre-run ci -j e2e-tests"
 
 [tasks.screenshots]
 description = "Regenerate the screenshots of the README and of the docs"

@@ -35,6 +35,16 @@ The project is copied to `/tmp/mise-vs-code-tests` first (set `MISE_VSCODE_TEST_
 mise run test
 ```
 
+The jobs of the GitHub Actions workflows run locally with [arbitre](https://arbitre.jdx.dev/run), in a Linux container (needs `docker`):
+```shell
+mise run e2e-test-action # the e2e tests, like the CI does
+mise run arbitre-run ci -j build # another job
+arbitre run --list # the jobs of every workflow
+```
+No token reaches the jobs: add `--secret GITHUB_TOKEN=...` if the GitHub API rate limits you.
+
+The env of these runs is in `.github/arbitre-run.env`. A package added to `allowBuilds` in `pnpm-workspace.yaml` goes in its `AUBE_JAIL_BUILD_EXCLUSIONS` too, or `aube ci` fails in the container on macOS.
+
 ## Lint 
 ```shell
 mise run lint
@@ -43,6 +53,12 @@ mise run lint-fix -a # to fix lint in non-updated files
 
 mise run check # lint-fix + tests
 mise run check-all # mise check + e2e tests
+```
+
+The GitHub Actions workflows are linted by [arbitre](https://arbitre.jdx.dev), as part of `mise run lint` and in the CI:
+```shell
+mise run arbitre-lint
+arbitre --explain cache-poisoning # what a rule checks, and how to fix it
 ```
 
 You can install the git hooks with

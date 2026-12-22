@@ -5,6 +5,13 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   MISE_LOCKED: "1"
   # the mise release the extension was last reviewed against: bump it after
@@ -15,6 +22,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -22,7 +30,8 @@ jobs:
         with:
           version: ${{ env.REVIEWED_MISE_VERSION }}
           install: true
-          cache: true
+          # a poisoned cache entry would end up in the published extension
+          cache: false
 
       - run: aube ci --frozen-lockfile
       - run: node --run lint
@@ -32,6 +41,7 @@ jobs:
   publish-vscode-openvsx:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -39,7 +49,8 @@ jobs:
         with:
           version: ${{ env.REVIEWED_MISE_VERSION }}
           install: true
-          cache: true
+          # a poisoned cache entry would end up in the published extension
+          cache: false
 
       - run: aube ci --frozen-lockfile
       - run: node --run build
@@ -53,6 +64,7 @@ jobs:
   publish-vscode-marketplace:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -60,7 +72,8 @@ jobs:
         with:
           version: ${{ env.REVIEWED_MISE_VERSION }}
           install: true
-          cache: true
+          # a poisoned cache entry would end up in the published extension
+          cache: false
 
       - run: aube ci --frozen-lockfile
       - run: node --run build

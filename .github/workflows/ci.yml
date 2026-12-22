@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# a new push cancels the older runs of its pull request, never those of main
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   MISE_LOCKED: "1"
   # the mise release the extension was last reviewed against: bump it after
@@ -20,6 +25,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -31,6 +37,7 @@ jobs:
 
       - run: aube ci --frozen-lockfile
       - run: node --run lint
+      - run: arbitre --format github
       - run: node --run ts-check
       - run: node --run test
       - run: node --run build
@@ -39,6 +46,7 @@ jobs:
   # lockfile losing the docs importer) fails the PR instead of the deploy
   docs:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -91,11 +99,8 @@ jobs:
           install: true
           cache: true
 
-      - run: sudo apt update
-      - uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82  # v2.0.4
-        with:
-          packages: 'libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libgtk-3-0 libx11-xcb1 libxcb-dri3-0 libxss1 xvfb dbus-x11'
-          version: 1.0
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libgtk-3-0 libx11-xcb1 libxcb-dri3-0 libxss1 xvfb dbus-x11
 
       - run: aube ci --frozen-lockfile
       - run: node --run build

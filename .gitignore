@@ -6,5 +6,6 @@ node_modules
 mise.local.toml
 mise.local.lock
 dist/
+.arbitre/
 .DS_Store
 docs/.astro

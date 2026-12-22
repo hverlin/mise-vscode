@@ -12,6 +12,7 @@
 			"!**/.astro",
 			"!**/node_modules",
 			"!**/dist",
+			"!**/.arbitre",
 			"!**/.vscode",
 			"!**/package.json",
 			"!**/.vscode-test",
