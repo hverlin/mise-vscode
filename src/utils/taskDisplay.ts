@@ -2,10 +2,27 @@
 
 import { markdownCodeSpan } from "./markdown";
 
+/** A `depends` entry: `build --quick`, `build (optional)`, `tag: lint, test` */
+export function formatDependsEntry(entry: MiseTaskDependency): string {
+	if (typeof entry === "string") {
+		return entry;
+	}
+	if (Array.isArray(entry)) {
+		return entry.join(" ");
+	}
+	const tags = [entry.tag ?? []].flat().join(", ");
+	const details = [
+		...(tags && entry.task ? [`tag: ${tags}`] : []),
+		...(entry.optional ? ["optional"] : []),
+	];
+	const label = entry.task ?? (tags ? `tag: ${tags}` : "");
+	return details.length ? `${label} (${details.join(", ")})` : label;
+}
+
 /**
  * One line per `run` entry: shell commands as written, and the table entries
  * as the tasks they reference, mirroring the keys of the config
- * (`task: build --release`, `tasks: lint, test`).
+ * (`task: build --release`, `tasks: lint, test`, `parallel: ...`).
  */
 export function formatRunEntries(run: MiseTask["run"]): string[] {
 	return (run ?? []).map((entry) => {
@@ -14,6 +31,9 @@ export function formatRunEntries(run: MiseTask["run"]): string[] {
 		}
 		if (entry.tasks?.length) {
 			return `tasks: ${entry.tasks.join(", ")}`;
+		}
+		if (entry.parallel?.length) {
+			return `parallel: ${entry.parallel.join(", ")}`;
 		}
 		if (entry.task) {
 			return `task: ${[entry.task, ...(entry.args ?? [])].join(" ")}`;

@@ -18,6 +18,10 @@ dock.autohide = true
 [bootstrap.macos.finder]
 show_pathbar = true
 
+# the name of these tables since mise 2026.11.8
+[bootstrap.settings.macos.keyboard]
+key_repeat = 2
+
 # Declarative resources (mise 2026.8.2+). Only the sections that report
 # identically on macOS and Linux live here — services, firewall, compose and
 # users/groups are Linux/docker only, so those are covered by unit tests and by

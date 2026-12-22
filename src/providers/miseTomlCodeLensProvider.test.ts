@@ -4,7 +4,7 @@ import os, { tmpdir } from "node:os";
 import path from "node:path";
 import * as vscode from "vscode";
 import type { MiseService } from "../miseService";
-import type { LockfileChange } from "../utils/lockfile";
+import type { LockfileChange, LockfileFormat } from "../utils/lockfile";
 import { MiseTomlCodeLensProvider } from "./miseTomlCodeLensProvider";
 
 function createDocument(fsPath: string, text: string): vscode.TextDocument {
@@ -15,6 +15,8 @@ function createDocument(fsPath: string, text: string): vscode.TextDocument {
 		getText: () => text,
 	} as unknown as vscode.TextDocument;
 }
+
+const LATEST: LockfileFormat = { format: 5, since: [2026, 11, 15] };
 
 function createProvider({
 	configFiles,
@@ -32,6 +34,7 @@ function createProvider({
 	/** what mise reports on the lockfiles; mise is too old without it */
 	lockfile?: {
 		setting?: boolean;
+		latestFormat?: LockfileFormat;
 		changes?: LockfileChange[];
 		bumps?: () => Promise<LockfileChange[]>;
 	};
@@ -50,6 +53,7 @@ function createProvider({
 		subscribeToRetainedStateDropped: () => {},
 		subscribeToUntrustedConfigChange: () => {},
 		supportsLockfileLenses: async () => lockfile !== undefined,
+		getLatestLockfileFormat: async () => lockfile?.latestFormat ?? LATEST,
 		getLockfileSetting: async () => lockfile?.setting,
 		getLockfileChanges: async (_root: string, { bump = false } = {}) =>
 			bump ? (lockfile?.bumps?.() ?? []) : (lockfile?.changes ?? []),
@@ -296,7 +300,7 @@ describe("lockfile lenses", () => {
 			},
 			{
 				line: 0,
-				title: "$(versions) Upgrade format v0 → v3",
+				title: "$(versions) Upgrade format v0 → v5",
 				arguments: [{ configRoot: project, flags: ["--upgrade"], lockfile }],
 			},
 		]);
@@ -311,9 +315,31 @@ describe("lockfile lenses", () => {
 
 		const lenses = await getLenses(
 			provider,
-			createDocument(lockfile, "lockfile_version = 3\n"),
+			createDocument(lockfile, "lockfile_version = 5\n"),
 		);
 		expect(lenses.map((lens) => lens.title)).toEqual(["$(check) In sync"]);
+	});
+
+	it("offers the format that the installed mise writes", async () => {
+		inWorkspace();
+		const titles = async (latestFormat: LockfileFormat) =>
+			(
+				await getLenses(
+					createProvider({
+						configFiles: [path.join(project, "mise.toml")],
+						lockfile: { changes: [], latestFormat },
+					}),
+					createDocument(lockfile, "lockfile_version = 4\n"),
+				)
+			).map((lens) => lens.title);
+
+		expect(await titles({ format: 5, since: [2026, 11, 15] })).toEqual([
+			"$(check) In sync",
+			"$(versions) Upgrade format v4 → v5",
+		]);
+		expect(await titles({ format: 4, since: [2026, 11, 1] })).toEqual([
+			"$(check) In sync",
+		]);
 	});
 
 	it("updates mise.local.lock with --local", async () => {
@@ -328,7 +354,7 @@ describe("lockfile lenses", () => {
 
 		const lenses = await getLenses(
 			provider,
-			createDocument(localLockfile, "lockfile_version = 3\n"),
+			createDocument(localLockfile, "lockfile_version = 5\n"),
 		);
 		expect(lenses).toEqual([
 			{
@@ -402,7 +428,7 @@ describe("lockfile lenses", () => {
 		provider.onDidChangeCodeLenses(() => {
 			refreshed = true;
 		});
-		const document = createDocument(lockfile, "lockfile_version = 3\n");
+		const document = createDocument(lockfile, "lockfile_version = 5\n");
 
 		const lenses = await getLenses(provider, document);
 		expect(lenses.map((lens) => lens.title)).toEqual(["$(check) In sync"]);
@@ -451,7 +477,7 @@ describe("lockfile lenses", () => {
 
 		it("reports a lockfile without its tools", async () => {
 			inWorkspace();
-			await writeFile(lockfile, "lockfile_version = 3\n");
+			await writeFile(lockfile, "lockfile_version = 5\n");
 			const config = path.join(project, "mise.toml");
 			const provider = createProvider({
 				configFiles: [config],
@@ -473,7 +499,7 @@ describe("lockfile lenses", () => {
 
 		it("leaves out the changes of the lockfile of an environment", async () => {
 			inWorkspace();
-			await writeFile(lockfile, "lockfile_version = 3\n");
+			await writeFile(lockfile, "lockfile_version = 5\n");
 			const config = path.join(project, "mise.toml");
 			// MISE_ENV=test, and mise.test.toml also has node
 			const provider = createProvider({

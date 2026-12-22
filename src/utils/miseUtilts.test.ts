@@ -180,6 +180,16 @@ describe("renderDepsArray", () => {
 		);
 	});
 
+	it("renders the entries that select tasks by tag", () => {
+		expect(
+			renderDepsArray([
+				{ tag: ["lint", "test"] },
+				{ tag: "slow", optional: true },
+				{ task: "test:*", tag: ["slow"] },
+			]),
+		).toBe("tag: lint, test, tag: slow (optional), test:* (tag: slow)");
+	});
+
 	it("returns an empty string without deps", () => {
 		expect(renderDepsArray(undefined)).toBe("");
 	});

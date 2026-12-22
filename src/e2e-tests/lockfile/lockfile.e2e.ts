@@ -84,7 +84,7 @@ suite("Lockfile Test Suite", function () {
 		assert.deepEqual(lockArguments(lens).flags, []);
 
 		const upgrade = lenses.find(
-			(l) => l.command?.title === "$(versions) Upgrade format v0 → v3",
+			(l) => l.command?.title === "$(versions) Upgrade format v0 → v5",
 		);
 		assert.ok(upgrade, "Expected a lens to upgrade the format of mise.lock");
 		assert.deepEqual(lockArguments(upgrade).flags, ["--upgrade"]);
@@ -137,14 +137,14 @@ suite("Lockfile Test Suite", function () {
 		assert.match(options.detail, /-C .*lockfile-workspace.* lock$/m);
 
 		const upgrade = lenses.find(
-			(l) => l.command?.title === "$(versions) Upgrade format v0 → v3",
+			(l) => l.command?.title === "$(versions) Upgrade format v0 → v5",
 		);
 		await vscode.commands.executeCommand(
 			upgrade?.command?.command ?? "",
 			...(upgrade?.command?.arguments ?? []),
 		);
 		sinon.assert.calledOnce(warn);
-		assert.equal(warn.firstCall.args[0], "Upgrade mise.lock to format 3?");
+		assert.equal(warn.firstCall.args[0], "Upgrade mise.lock to format 5?");
 		assert.match(
 			(warn.firstCall.args[1] as unknown as { detail: string }).detail,
 			/ lock --upgrade$/m,

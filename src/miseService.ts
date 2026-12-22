@@ -53,7 +53,11 @@ import {
 	getMissingTools,
 	isLazyToolDeclaration,
 } from "./utils/lazyTools";
-import type { LockfileChange } from "./utils/lockfile";
+import {
+	LOCKFILE_FORMATS,
+	type LockfileChange,
+	type LockfileFormat,
+} from "./utils/lockfile";
 import { logger } from "./utils/logger";
 import {
 	resolveMisePath,
@@ -179,6 +183,8 @@ const REGISTRY_DESCRIPTIONS_TTL_MS = 10 * 60_000;
 const MIN_MISE_VERSION_FOR_VARS_JSON = [2026, 10, 22] as const;
 /** `mise search npm:...` (and `cargo:`, `gem:`, `dotnet:`) */
 const MIN_MISE_VERSION_FOR_PACKAGE_SEARCH = [2026, 9, 13] as const;
+/** `--no-global`, which replaces the deprecated `--local` of `mise ls` */
+const MIN_MISE_VERSION_FOR_NO_GLOBAL = [2026, 10, 22] as const;
 /** `mise lock --dry-run --json`, `--bump`, `--upgrade`, and format 3 */
 const MIN_MISE_VERSION_FOR_LOCKFILE_LENSES = [2026, 9, 16] as const;
 /** a lockfile check that failed is not run again before this */
@@ -1757,12 +1763,18 @@ export class MiseService {
 		}
 
 		try {
+			// mise warns about `ls --local` from 2027.1.0, and drops it in 2027.7.0
+			const localFlag =
+				local &&
+				(await this.hasValidMiseVersion(MIN_MISE_VERSION_FOR_NO_GLOBAL))
+					? "--no-global"
+					: "--local";
 			const cacheInstance = useCache ? this.cache : this.dedupeCache;
 			const { stdout } = await cacheInstance.execCmd({
 				args: [
 					...(configRootPath ? ["-C", configRootPath] : []),
 					"ls",
-					local ? "--local" : "--current",
+					local ? localFlag : "--current",
 					"--offline",
 					"--json",
 				],
@@ -2811,6 +2823,16 @@ export class MiseService {
 
 	async supportsLockfileLenses(): Promise<boolean> {
 		return this.hasValidMiseVersion(MIN_MISE_VERSION_FOR_LOCKFILE_LENSES);
+	}
+
+	/** The format `mise lock --upgrade` writes with the installed mise */
+	async getLatestLockfileFormat(): Promise<LockfileFormat | undefined> {
+		for (const lockfileFormat of LOCKFILE_FORMATS) {
+			if (await this.hasValidMiseVersion(lockfileFormat.since)) {
+				return lockfileFormat;
+			}
+		}
+		return undefined;
 	}
 
 	/**

@@ -176,12 +176,22 @@ describe("describeLockCommand", () => {
 			warning: false,
 		});
 		expect(
-			describeLockCommand(["--local", "--upgrade"], "mise.local.lock", true),
+			describeLockCommand(["--local", "--upgrade"], "mise.local.lock", true, {
+				format: 5,
+				since: [2026, 11, 15],
+			}),
 		).toEqual({
-			question: "Upgrade mise.local.lock to format 3?",
+			question: "Upgrade mise.local.lock to format 5?",
 			detail:
-				"Everyone who reads it, CI included, then needs mise 2026.9.16 or newer.",
+				"Everyone who reads it, CI included, then needs mise 2026.11.15 or newer.",
 			action: "Upgrade",
+			warning: true,
+		});
+		// the version of mise is not known
+		expect(
+			describeLockCommand(["--local", "--upgrade"], "mise.local.lock", true),
+		).toMatchObject({
+			question: "Upgrade mise.local.lock to the latest format?",
 			warning: true,
 		});
 	});

@@ -52,11 +52,44 @@ export function withHomePathVariants(
 	});
 }
 
+/** `[bootstrap.macos]` tables that stay there: the others were renamed */
+const UNMOVED_MACOS_TABLES = new Set(["launchd"]);
+
+/**
+ * mise 2026.11.8 renamed the preference tables of `[bootstrap.macos]`, such as
+ * `finder` and `defaults`, to `[bootstrap.settings.macos]`. It reads both, and
+ * the new one wins.
+ */
+export function withMacosSettingsVariants(
+	definitions: BootstrapDefinition[],
+): BootstrapDefinition[] {
+	return definitions.flatMap((definition) => {
+		const [root, section, table, ...rest] = definition.tablePath;
+		if (
+			root !== "bootstrap" ||
+			section !== "macos" ||
+			!table ||
+			UNMOVED_MACOS_TABLES.has(table)
+		) {
+			return [definition];
+		}
+		return [
+			{
+				...definition,
+				tablePath: ["bootstrap", "settings", "macos", table, ...rest],
+			},
+			definition,
+		];
+	});
+}
+
 /** Every way an entry can be keyed in a config file, in lookup order */
 export function bootstrapEntryKeyCandidates(
 	entry: BootstrapEntry,
 ): BootstrapDefinition[] {
-	return withHomePathVariants([entry.definition, ...(entry.alternates ?? [])]);
+	return withHomePathVariants(
+		withMacosSettingsVariants([entry.definition, ...(entry.alternates ?? [])]),
+	);
 }
 
 /**

@@ -71,9 +71,10 @@ versions that the tools of `mise.toml` resolved to. Code lenses on top of
 - `Bump 3 tools` when the requests allow newer versions (e.g. `node = "24"`):
   runs `mise lock --bump`, which updates the lockfile without installing
   anything. Finding them looks up the versions online.
-- `Upgrade format v0 → v3` for a lockfile written in an older format: runs
-  `mise lock --upgrade`. Everyone who reads the lockfile, CI included, then
-  needs mise 2026.9.16 or newer.
+- `Upgrade format v0 → v5` for a lockfile written in an older format than the
+  one your mise writes: runs `mise lock --upgrade`. Everyone who reads the
+  lockfile, CI included, then needs a mise that knows the format: 2026.11.15 or
+  newer for v5, 2026.11.1 for v4 and 2026.9.16 for v3.
 
 Next to `[tools]` in a config file (`mise.toml`, `mise.local.toml`, ...):
 
