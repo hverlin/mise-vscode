@@ -12,6 +12,15 @@ local linters = new Mapping<String, Step> {
     check = "biome check"
     glob = List("*.js", "*.ts", "*.json")
   }
+  // https://arbitre.jdx.dev/hooks#hk
+  ["arbitre"] {
+    glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/dependabot.y*ml")
+    batch = true
+    diagnostic_format = "sarif"
+    check = "arbitre --format sarif {{files}}"
+    check_diff = "hk util sarif-diff -- arbitre --format sarif {{files}}"
+    fix = "arbitre --fix {{files}}"
+  }
 }
 
 // Defines the check, fix, and pre-commit hooks.
