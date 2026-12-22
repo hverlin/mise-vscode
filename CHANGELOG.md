@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.0](https://github.com/hverlin/mise-vscode/compare/v1.33.0...v1.34.0) (2026-12-22)
+
+
+### Features
+
+* support mise 2026.12.15 ([#419](https://github.com/hverlin/mise-vscode/issues/419)) ([9621dd2](https://github.com/hverlin/mise-vscode/commit/9621dd2a561e8a8615039034d4fcf4bffbe1e046))
+
 ## [1.33.0](https://github.com/hverlin/mise-vscode/compare/v1.32.0...v1.33.0) (2026-12-21)
 
 
