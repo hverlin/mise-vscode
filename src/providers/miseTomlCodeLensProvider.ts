@@ -35,13 +35,13 @@ import { getConfigRoot } from "../utils/configIncludes";
 import { expandPath } from "../utils/fileUtils";
 import {
 	countTools,
+	describeFormatRequirement,
 	formatLockfileChange,
 	getBumps,
 	getChangesOfLockfile,
 	getExpectedLockfile,
 	getLockfileFormat,
 	getLockfileKind,
-	LATEST_LOCKFILE_FORMAT,
 	type LockFlag,
 	type LockfileChange,
 } from "../utils/lockfile";
@@ -795,12 +795,13 @@ export class MiseTomlCodeLensProvider implements vscode.CodeLensProvider {
 		}
 
 		const format = getLockfileFormat(document.getText());
-		if (format < LATEST_LOCKFILE_FORMAT) {
+		const latest = await this.miseService.getLatestLockfileFormat();
+		if (latest && format < latest.format) {
 			lenses.push(
 				createLockCodeLens(
 					top,
-					`$(versions) Upgrade format v${format} → v${LATEST_LOCKFILE_FORMAT}`,
-					`mise lock --upgrade rewrites ${name} in format ${LATEST_LOCKFILE_FORMAT}. Everyone who reads it, CI included, then needs mise 2026.9.16 or newer.${alsoLocal}`,
+					`$(versions) Upgrade format v${format} → v${latest.format}`,
+					`mise lock --upgrade rewrites ${name} in format ${latest.format}. ${describeFormatRequirement(latest)}${alsoLocal}`,
 					{
 						configRoot,
 						flags: [...localFlags, "--upgrade"],

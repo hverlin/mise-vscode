@@ -58,8 +58,14 @@ describe("formatRunEntries", () => {
 				{ task: "build" },
 				{ task: "build", args: ["--release"] },
 				{ tasks: ["lint", "test"] },
+				{ parallel: ["cargo fmt --check", "cargo clippy"] },
 			]),
-		).toEqual(["task: build", "task: build --release", "tasks: lint, test"]);
+		).toEqual([
+			"task: build",
+			"task: build --release",
+			"tasks: lint, test",
+			"parallel: cargo fmt --check, cargo clippy",
+		]);
 	});
 
 	it("handles a task without a run", () => {

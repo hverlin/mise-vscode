@@ -1,3 +1,5 @@
+import { formatDependsEntry } from "./taskDisplay";
+
 export const allowedFileTaskDirs = [
 	"mise-tasks",
 	".mise-tasks",
@@ -309,21 +311,7 @@ export function isDependsKeyword(keyword: string): keyword is DEPEND_KEYWORD {
 }
 
 export function renderDepsArray(deps?: depsArray) {
-	if (!deps) {
-		return "";
-	}
-
-	return deps
-		.map((d) => {
-			if (typeof d === "string") {
-				return d;
-			}
-			if (Array.isArray(d)) {
-				return d.join(" ");
-			}
-			return d.optional ? `${d.task} (optional)` : d.task;
-		})
-		.join(", ");
+	return (deps ?? []).map(formatDependsEntry).join(", ");
 }
 
 /** `mise.toml`, `.mise.local.toml`, `config.dev.toml`, ... */

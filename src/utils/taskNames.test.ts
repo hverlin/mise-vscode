@@ -1021,6 +1021,38 @@ describe("getTaskDependencyEdges", () => {
 		]);
 	});
 
+	it("selects the tasks of every project by tag", () => {
+		// same projects and results as `mise tasks deps` 2026.12.14
+		const tagged = (name: string, tags: string[], depends?: depsArray) => ({
+			...createTask(name, "/repo/mise.toml"),
+			tags,
+			depends,
+		});
+		const all = tagged("//a:all", ["ci"], [{ tag: ["ci", "other"] }]);
+		const some = tagged("//a:some", [], [{ task: "li*", tag: "ci" }]);
+		const root = tagged("//:root", ["ci"]);
+		const lint = tagged("//a:lint", ["ci"]);
+		const list = tagged("//a:list", []);
+		const other = tagged("//b:lint", ["ci"]);
+		const tasks = [all, some, root, lint, list, other];
+
+		expect(
+			getTaskDependencyEdges(tasks).map(({ from, to }) => [from, to]),
+		).toEqual([
+			["//a:all", "//:root"],
+			["//a:all", "//a:lint"],
+			["//a:all", "//b:lint"],
+			["//a:some", "//a:lint"],
+		]);
+
+		expect(isTaskDependency(all, other)).toBe(true);
+		expect(isTaskDependency(all, list)).toBe(false);
+		expect(isTaskDependency(all, all)).toBe(false);
+		expect(isTaskDependency(some, lint)).toBe(true);
+		expect(isTaskDependency(some, list)).toBe(false);
+		expect(isTaskDependency(some, other)).toBe(false);
+	});
+
 	it("does not create self edges", () => {
 		const selfReferencing = [
 			{

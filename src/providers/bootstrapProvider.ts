@@ -10,6 +10,7 @@ import type { MiseService } from "../miseService";
 import {
 	bootstrapEntryKeyCandidates,
 	findKeyInTomlDocument,
+	withMacosSettingsVariants,
 } from "../utils/bootstrapDocument";
 import {
 	BOOTSTRAP_NEUTRAL_STATES,
@@ -161,11 +162,15 @@ async function openBootstrapEntryDefinition(
 	// enclosing table (e.g. the domain table of a macOS default)
 	const keyCandidates = bootstrapEntryKeyCandidates(entry);
 	const candidates = [...keyCandidates];
-	if (tablePath.length > 0) {
-		candidates.push({
-			tablePath: tablePath.slice(0, -1),
-			key: tablePath[tablePath.length - 1] as string,
-		});
+	for (const { tablePath: table } of withMacosSettingsVariants([
+		entry.definition,
+	])) {
+		if (table.length > 0) {
+			candidates.push({
+				tablePath: table.slice(0, -1),
+				key: table[table.length - 1] as string,
+			});
+		}
 	}
 
 	const showRange = async (

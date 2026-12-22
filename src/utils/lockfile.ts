@@ -1,8 +1,23 @@
 import path from "node:path";
 import { expandPath } from "./fileUtils";
 
-/** the format `mise lock` writes for a new lockfile (mise 2026.9.16+) */
-export const LATEST_LOCKFILE_FORMAT = 3;
+/** a format of `mise.lock`, and the first mise that writes and reads it */
+export type LockfileFormat = {
+	format: number;
+	since: readonly [number, number, number];
+};
+
+/** Newest first: `mise lock --upgrade` writes the newest one mise knows */
+export const LOCKFILE_FORMATS: LockfileFormat[] = [
+	{ format: 5, since: [2026, 11, 15] },
+	{ format: 4, since: [2026, 11, 1] },
+	{ format: 3, since: [2026, 9, 16] },
+];
+
+/** Who can still read a lockfile once it is upgraded */
+export function describeFormatRequirement({ since }: LockfileFormat): string {
+	return `Everyone who reads it, CI included, then needs mise ${since.join(".")} or newer.`;
+}
 
 /** the flags a lens runs `mise lock` with */
 export const LOCK_FLAGS: unknown[] = ["--local", "--bump", "--upgrade"];
@@ -116,14 +131,22 @@ export function describeLockCommand(
 	flags: LockFlag[],
 	lockfileName: string,
 	exists: boolean,
+	/** the format `--upgrade` writes, when it is known */
+	upgradeFormat?: LockfileFormat,
 ): { question: string; detail: string; action: string; warning: boolean } {
 	const alsoLocal = flags.includes("--local")
 		? ""
 		: " It also updates mise.local.lock, for the tools of mise.local.toml.";
 	if (flags.includes("--upgrade")) {
 		return {
-			question: `Upgrade ${lockfileName} to format ${LATEST_LOCKFILE_FORMAT}?`,
-			detail: `Everyone who reads it, CI included, then needs mise 2026.9.16 or newer.${alsoLocal}`,
+			question: upgradeFormat
+				? `Upgrade ${lockfileName} to format ${upgradeFormat.format}?`
+				: `Upgrade ${lockfileName} to the latest format?`,
+			detail: `${
+				upgradeFormat
+					? describeFormatRequirement(upgradeFormat)
+					: "Everyone who reads it, CI included, may then need a newer mise."
+			}${alsoLocal}`,
 			action: "Upgrade",
 			warning: true,
 		};

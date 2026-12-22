@@ -1,9 +1,16 @@
 /** biome-ignore-all lint/correctness/noUnusedVariables: export types */
 
-/** provider-suggested entries (e.g. imported from turbo.json) are objects */
-type depsArray = Array<
-	string | string[] | { task: string; optional?: boolean }
->;
+/**
+ * Tables are provider-suggested entries (e.g. imported from turbo.json), or
+ * select tasks by tag (mise 2026.11.9+): those with any of the tags, and
+ * matching `task` when it is set too.
+ */
+type MiseTaskDependency =
+	| string
+	| string[]
+	| { task?: string; tag?: string | string[]; optional?: boolean };
+
+type depsArray = MiseTaskDependency[];
 
 type MiseTaskOutputs = string[] | { auto: true };
 
@@ -11,6 +18,8 @@ type MiseTask = {
 	name: string;
 	/** e.g. `fmt` for a toml task, `//projects/frontend:test` for a workspace script task */
 	aliases?: string[];
+	/** labels to select tasks with (mise 2026.11.2+) */
+	tags?: string[];
 	source: string;
 	description: string;
 	// TODO: only in 2025.1.4. Force to upgrade mise version and remove the `?` later
@@ -49,6 +58,8 @@ type MiseRunEntry =
 			task?: string;
 			/** tasks to run in parallel, with their dependencies */
 			tasks?: string[];
+			/** shell commands to run in parallel (mise 2026.12.0+) */
+			parallel?: string[];
 			args?: string[];
 			env?: Record<string, string>;
 	  };
@@ -407,6 +418,8 @@ type MiseBootstrapPlan = {
 		update: number;
 		remove: number;
 		unchanged: number;
+		/** hooks (mise 2026.11.8+) */
+		run?: number;
 		unknown: number;
 	};
 };

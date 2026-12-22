@@ -469,6 +469,9 @@ export function registerToolsCommands(
 							? "mise.local.lock"
 							: "mise.lock",
 					lockfile ? existsSync(lockfile) : true,
+					flags.includes("--upgrade")
+						? await miseService.getLatestLockfileFormat()
+						: undefined,
 				);
 				const options = { modal: true, detail: `${detail}\n\n${command}` };
 				const selection = warning

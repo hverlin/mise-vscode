@@ -113,6 +113,16 @@ export function getDependsEntryPattern(
 	return depend.task;
 }
 
+/** The tags a depends entry selects tasks with, any of them being enough */
+export function getDependsEntryTags(depend: MiseTaskDependency): string[] {
+	return typeof depend === "object" && !Array.isArray(depend)
+		? [depend.tag ?? []].flat()
+		: [];
+}
+
+const hasAnyTag = (task: MiseTask, tags: string[]) =>
+	tags.some((tag) => task.tags?.includes(tag));
+
 export function getAllTaskNames(task: MiseTask): string[] {
 	return [task.name, ...(task.aliases ?? [])];
 }
@@ -402,15 +412,21 @@ export function getTaskDependencyEdges(
 	const addEdges = (
 		task: MiseTask,
 		kind: TaskGraphEdge["kind"],
-		pattern: string,
-		optional?: boolean,
+		/** undefined to select by tag only, in every project like mise does */
+		pattern: string | undefined,
+		{ optional, tags = [] }: { optional?: boolean; tags?: string[] } = {},
 	) => {
-		const targets = findTasksMatchingDependsPatternForRoot(
-			tasks,
-			pattern,
-			getTaskConfigRoot(task),
-			projects,
-		);
+		const matching = pattern
+			? findTasksMatchingDependsPatternForRoot(
+					tasks,
+					pattern,
+					getTaskConfigRoot(task),
+					projects,
+				)
+			: tasks;
+		const targets = tags.length
+			? matching.filter((target) => hasAnyTag(target, tags))
+			: matching;
 		for (const target of targets) {
 			if (target.name === task.name) {
 				continue;
@@ -441,14 +457,15 @@ export function getTaskDependencyEdges(
 		for (const kind of DEPENDS_KEYWORDS) {
 			for (const depend of task[kind] ?? []) {
 				const pattern = getDependsEntryPattern(depend);
-				if (!pattern) {
+				const tags = getDependsEntryTags(depend);
+				if (!pattern && !tags.length) {
 					continue;
 				}
 				const optional =
 					typeof depend === "object" && !Array.isArray(depend)
 						? depend.optional
 						: undefined;
-				addEdges(task, kind, pattern, optional);
+				addEdges(task, kind, pattern, { optional, tags });
 			}
 		}
 	}
@@ -611,15 +628,24 @@ export function getRunTaskReferences(task: MiseTask): string[] {
 export function isTaskDependency(task: MiseTask, target: MiseTask): boolean {
 	const ownerConfigRoot = getTaskConfigRoot(task);
 
-	const patterns = [
-		...DEPENDS_KEYWORDS.flatMap((keyword) =>
-			(task[keyword] ?? []).map(getDependsEntryPattern),
-		),
-		...getRunTaskReferences(task),
-	];
+	const matches = (pattern: string) =>
+		dependsPatternMatchesTask(pattern, ownerConfigRoot, target);
 
-	return patterns.some(
-		(pattern) =>
-			pattern && dependsPatternMatchesTask(pattern, ownerConfigRoot, target),
+	return (
+		DEPENDS_KEYWORDS.some((keyword) =>
+			(task[keyword] ?? []).some((depend) => {
+				const pattern = getDependsEntryPattern(depend);
+				const tags = getDependsEntryTags(depend);
+				if (!tags.length) {
+					return !!pattern && matches(pattern);
+				}
+				// a task never depends on itself, even when it has the tag
+				return (
+					target.name !== task.name &&
+					hasAnyTag(target, tags) &&
+					(!pattern || matches(pattern))
+				);
+			}),
+		) || getRunTaskReferences(task).some(matches)
 	);
 }

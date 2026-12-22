@@ -157,6 +157,8 @@ suite("Monorepo Tasks Test Suite", function () {
 				"node:@fixture/shared",
 				"node:backend",
 				"node:frontend",
+				// the root package.json, a project of its own since mise 2026.11.8
+				"node:monorepo-fixture",
 				"uv:monorepo-fixture",
 				"uv:py-service",
 				"uv:py-shared",

@@ -155,6 +155,28 @@ suite("Bootstrap Test Suite", function () {
 		);
 	});
 
+	test("navigates to a [bootstrap.settings.macos] declaration", async () => {
+		// the entry is the one of `getBootstrapSections`, which only knows the
+		// former name of the table
+		await vscode.commands.executeCommand("mise.openBootstrapEntryDefinition", {
+			label: "NSGlobalDomain KeyRepeat",
+			state: "unset",
+			definition: {
+				tablePath: ["bootstrap", "macos", "defaults", "NSGlobalDomain"],
+				key: "KeyRepeat",
+			},
+			alternates: [
+				{ tablePath: ["bootstrap", "macos", "keyboard"], key: "key_repeat" },
+			],
+		});
+
+		assert.equal(
+			vscode.window.activeTextEditor?.selection.start.line,
+			lineOf("key_repeat"),
+			"Selection should be on the declaration in the renamed table",
+		);
+	});
+
 	test("falls back to the enclosing table when the key does not exist", async () => {
 		const editor = await openDefinition(
 			["bootstrap", "macos", "defaults", "com.example.mise-vscode-e2e"],
@@ -245,13 +267,19 @@ suite("Bootstrap Test Suite", function () {
 				{ kind: "file", name: fixturePath(".mise-vscode-e2e-file.conf") },
 				{ kind: "file", name: fixturePath(".mise-vscode-e2e-global.conf") },
 				{ kind: "file", name: fixturePath(".mise-vscode-e2e-secret.conf") },
+				// repositories are part of the plan since mise 2026.11.8
+				{
+					kind: "repo",
+					name: path.join(workspaceRoot, "vendor", "mise-e2e-repo"),
+				},
 			],
 		);
 		assert.deepEqual(plan.summary, {
-			create: 5,
+			create: 6,
 			update: 0,
 			remove: 0,
 			unchanged: 0,
+			run: 0,
 			unknown: 1,
 		});
 
@@ -336,6 +364,7 @@ suite("Bootstrap Test Suite", function () {
 				"bootstrap.macos.defaults.com.example.mise-vscode-e2e",
 				"bootstrap.repos",
 				"bootstrap.secrets",
+				"bootstrap.settings.macos.keyboard",
 				"dotfiles",
 			].sort(),
 			"every bootstrap table of the fixture should get a lens",

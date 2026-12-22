@@ -17,7 +17,11 @@ import {
 	Position,
 } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { formatRunEntries, formatTaskOutputs } from "../utils/taskDisplay";
+import {
+	formatDependsEntry,
+	formatRunEntries,
+	formatTaskOutputs,
+} from "../utils/taskDisplay";
 import { DebouncedInput } from "./components/DebouncedInput";
 import {
 	FlowGraph,
@@ -81,18 +85,6 @@ const useOpenFileMutation = () =>
 		mutationFn: (path: string) =>
 			vscodeClient.request({ mutationKey: ["openFile"], variables: { path } }),
 	});
-
-const renderDependsEntry = (
-	entry: string | string[] | { task: string; optional?: boolean },
-) => {
-	if (typeof entry === "string") {
-		return entry;
-	}
-	if (Array.isArray(entry)) {
-		return entry.join(" ");
-	}
-	return entry.optional ? `${entry.task} (optional)` : entry.task;
-};
 
 /** How much of a task the cards show, like Liam's "show mode" */
 type CardDisplayMode = "minimal" | "description" | "run";
@@ -495,13 +487,13 @@ function TaskDetailsPanel({
 			</DetailsRow>
 			<DetailsRow label="Directory">{task.dir}</DetailsRow>
 			<DetailsRow label="Depends on">
-				{task.depends?.map(renderDependsEntry).join(", ")}
+				{task.depends?.map(formatDependsEntry).join(", ")}
 			</DetailsRow>
 			<DetailsRow label="Waits for">
-				{task.wait_for?.map(renderDependsEntry).join(", ")}
+				{task.wait_for?.map(formatDependsEntry).join(", ")}
 			</DetailsRow>
 			<DetailsRow label="Post-depends on">
-				{task.depends_post?.map(renderDependsEntry).join(", ")}
+				{task.depends_post?.map(formatDependsEntry).join(", ")}
 			</DetailsRow>
 			<DetailsRow label="Sources">{task.sources?.join(", ")}</DetailsRow>
 			<DetailsRow label="Outputs">{formatTaskOutputs(task.outputs)}</DetailsRow>
