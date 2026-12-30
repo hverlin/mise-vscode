@@ -223,6 +223,17 @@ const getWebsiteFromParts = (
 		return `https://github.com/${repo}`;
 	}
 
+	if (backendName === "packslip") {
+		// `packslip:owner/repo` is a shorthand for `packslip:github.com/owner/repo`
+		const segments = repo.split("/");
+		const host = segments[0]?.includes(".") ? segments.shift() : "github.com";
+		if (host === "github.com") {
+			// a tool of a monorepo (`github.com/owner/repo/tools/mytool`) links to the repository
+			return `https://github.com/${segments.slice(0, 2).join("/")}`;
+		}
+		return `https://${repo}`;
+	}
+
 	if (backendName === "github") {
 		if (toolOptions?.api_url) {
 			const url = new URL(toolOptions.api_url);
