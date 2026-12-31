@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	findUntrustedConfigs,
 	findUntrustedEnvFiles,
+	getCleanedToolName,
 	getMiseErrorReason,
 	getWebsiteForTool,
 	isFileTaskPath,
@@ -15,6 +16,27 @@ import {
 	renderDepsArray,
 	toWebUrl,
 } from "./miseUtilts";
+
+describe("getCleanedToolName", () => {
+	it("resolves tool aliases after trimming whitespace and quotes", () => {
+		expect(getCleanedToolName(' "nodejs" ')).toBe("node");
+		expect(getCleanedToolName("'golang'")).toBe("go");
+		expect(getCleanedToolName("core:nodejs")).toBe("core:node");
+		expect(getCleanedToolName("golang[lazy=true]")).toBe("go[lazy=true]");
+	});
+
+	it("preserves aliases embedded in tool names, repositories and options", () => {
+		for (const name of [
+			"golangci-lint",
+			"packslip:github.com/golangci/golangci-lint",
+			"github:nodejs/node",
+			"npm:nodejs",
+			"github:owner/repo[bin=golang]",
+		]) {
+			expect(getCleanedToolName(name)).toBe(name);
+		}
+	});
+});
 
 // Mock MiseToolInfo objects matching exact `mise tool X --json` outputs
 

@@ -61,11 +61,14 @@ export function isToolVersionsFile(fileName: string): boolean {
 }
 
 export const getCleanedToolName = (toolName: string) => {
-	return toolName
-		.trim()
-		.replace(/(['"])/g, "")
-		.replace("nodejs", "node")
-		.replace("golang", "go");
+	const cleaned = toolName.trim().replace(/['"]/g, "");
+	const name = cleaned.split("[", 1)[0];
+	for (const [canonical, alias] of TOOLS_MAPPING) {
+		if (name === alias || name === `core:${alias}`) {
+			return cleaned.replace(alias, canonical);
+		}
+	}
+	return cleaned;
 };
 
 type JSONType = "string" | "boolean" | "number" | "object" | "array";
