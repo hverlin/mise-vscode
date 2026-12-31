@@ -107,6 +107,38 @@ describe("getWebsiteForTool", () => {
 		expect(result).toBe("https://github.com/jdx/hk");
 	});
 
+	it("returns GitHub URL for the packslip backend", async () => {
+		const cases: [string, string][] = [
+			["packslip:github.com/jdx/usage", "https://github.com/jdx/usage"],
+			[
+				"packslip:max-sixty/worktrunk",
+				"https://github.com/max-sixty/worktrunk",
+			],
+			[
+				"packslip:github.com/owner/repo/tools/mytool",
+				"https://github.com/owner/repo",
+			],
+			["packslip:owner/repo/tools/mytool", "https://github.com/owner/repo"],
+		];
+		for (const [backend, expected] of cases) {
+			expect(await getWebsiteForTool({ ...hkToolInfo, backend })).toBe(
+				expected,
+			);
+		}
+	});
+
+	it("returns the publisher URL for a packslip project on another host", async () => {
+		const cases: [string, string][] = [
+			["packslip:tool.example.com", "https://tool.example.com/"],
+			["packslip:example.com/tools/mytool", "https://example.com/tools/mytool"],
+		];
+		for (const [backend, expected] of cases) {
+			expect(await getWebsiteForTool({ ...hkToolInfo, backend })).toBe(
+				expected,
+			);
+		}
+	});
+
 	it("returns undefined when backend is missing", async () => {
 		// @ts-expect-error intentional bad input
 		const result = await getWebsiteForTool({ backend: null });
