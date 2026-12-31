@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.34.1](https://github.com/hverlin/mise-vscode/compare/v1.34.0...v1.34.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* link tools of the packslip backend to their repository ([#426](https://github.com/hverlin/mise-vscode/issues/426)) ([9d30a2f](https://github.com/hverlin/mise-vscode/commit/9d30a2fbea92cf7ad06ceaafe93ef3d75f2ad54f)), refs [#422](https://github.com/hverlin/mise-vscode/issues/422)
+* only resolve aliases for exact tool names ([4eeba21](https://github.com/hverlin/mise-vscode/commit/4eeba210d6c6653e0195632ba7efe1fd1c7ed125))
+
 ## [1.34.0](https://github.com/hverlin/mise-vscode/compare/v1.33.0...v1.34.0) (2026-12-22)
 
 
